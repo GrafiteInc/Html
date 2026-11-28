@@ -30,7 +30,9 @@ class Code extends HtmlComponent
         $body = self::$body ?? '';
         $language = self::$language ?? 'php';
 
-        $highlighter = new Highlighter(new InlineTheme(__DIR__.'/../../../../tempest/highlight/src/Themes/Css/highlight-light-lite.css'));
+        $themePath = dirname((new \ReflectionClass(Highlighter::class))->getFileName()).'/Themes/Css/highlight-light-lite.css';
+
+        $highlighter = new Highlighter(new InlineTheme($themePath));
 
         $code = $highlighter->parse($body, $language);
 
