@@ -13,9 +13,11 @@ class OffCanvasTest extends TestCase
             ->text('OffCanvas Yo')
             ->css('btn btn-primary')
             ->position('bottom')
+            ->content('OffCanvas Body')
             ->render();
 
-        $this->assertStringContainsString('$slot', $html);
+        $this->assertStringContainsString('OffCanvas Body', $html);
+        $this->assertStringNotContainsString('$slot', $html);
         $this->assertStringContainsString('OffCanvas Yo', $html);
         $this->assertStringContainsString('btn btn-primary', $html);
         $this->assertStringContainsString('offcanvas-bottom', $html);

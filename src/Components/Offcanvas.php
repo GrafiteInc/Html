@@ -46,13 +46,16 @@ class Offcanvas extends HtmlComponent
      */
     public function render()
     {
-        return OffCanvasTag::make()
-            ->text($this->title)
-            ->css($this->cssClass)
-            ->id($this->id)
-            ->position($this->position)
-            ->width($this->width)
-            ->backdrop($this->backdrop)
-            ->render();
+        return function (array $data) {
+            return OffCanvasTag::make()
+                ->text($this->title)
+                ->css($this->cssClass)
+                ->id($this->id)
+                ->position($this->position)
+                ->width($this->width)
+                ->backdrop($this->backdrop)
+                ->content((string) ($data['slot'] ?? ''))
+                ->render();
+        };
     }
 }

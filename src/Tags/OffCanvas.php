@@ -12,6 +12,8 @@ class OffCanvas extends HtmlComponent
 
     public static $width;
 
+    public static $content;
+
     public static function position($position)
     {
         self::$position = $position;
@@ -33,6 +35,13 @@ class OffCanvas extends HtmlComponent
         return new static;
     }
 
+    public static function content($content)
+    {
+        self::$content = $content;
+
+        return new static;
+    }
+
     public static function process()
     {
         $css = self::$css ?? '';
@@ -40,6 +49,7 @@ class OffCanvas extends HtmlComponent
         $width = self::$width ?? '';
         $position = self::$position ?? 'end';
         $backdrop = self::$backdrop ?? 'true';
+        $content = self::$content ?? '';
         $id = self::$id ?? 'html_component_offcanvas_'.Str::uuid();
 
         if ($width) {
@@ -53,7 +63,7 @@ class OffCanvas extends HtmlComponent
                     <button type="button" class="btn-close bg-secondary text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
                 </div>
                 <div class="offcanvas-body">
-                    {{ \$slot }}
+                    {$content}
                 </div>
             </div>
             <button class="{$css}" type="button" data-bs-toggle="offcanvas" data-bs-target="#offCanvas_{$id}" aria-controls="offCanvas_{$id}">
