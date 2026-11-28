@@ -59,9 +59,9 @@ class Tilt extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
-        $startX = self::$startX;
-        $startY = self::$startY;
-        $glare = self::$glare;
+        $startX = self::$startX ?? 20;
+        $startY = self::$startY ?? -20;
+        $glare = self::$glare ?? 'false';
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', (event) => {
