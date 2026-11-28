@@ -173,6 +173,14 @@ function getComponentDefinitions(): array
                     ->render();
         },
 
+        'alert-dismissible' => function () {
+            return \Grafite\Html\Tags\Alert::make()
+                ->text('Dismissible alert.')
+                ->background('danger')
+                ->dismiss()
+                ->render();
+        },
+
         'announcement' => function () {
             return \Grafite\Html\Tags\Announcement::make()
                 ->text('Important announcement!')
@@ -595,6 +603,157 @@ function getComponentDefinitions(): array
                 ->area(true)
                 ->showDot(true)
                 ->render();
+        },
+
+        'badge' => function () {
+            return \Grafite\Html\Tags\Badge::make()
+                ->name('build')
+                ->status('passing')
+                ->color('green')
+                ->theme('flat')
+                ->render()
+                . '&nbsp;'
+                . \Grafite\Html\Tags\Badge::make()
+                    ->name('coverage')
+                    ->status('92%')
+                    ->color('blue')
+                    ->theme('for-the-badge')
+                    ->render();
+        },
+
+        'code' => function () {
+            return \Grafite\Html\Tags\Code::make()
+                ->body("<?php\n\nfunction greet(string \$name): string\n{\n    return \"Hello, {\$name}!\";\n}")
+                ->language('php')
+                ->render();
+        },
+
+        'animation-hamster' => function () {
+            return app(\Grafite\Html\Tags\Animations\Hamster::class)->render();
+        },
+
+        'animation-pulse' => function () {
+            return app(\Grafite\Html\Tags\Animations\Pulse::class)->render();
+        },
+
+        'animation-spaceman' => function () {
+            // Every piece of the scene is absolutely positioned, so give it a sized stage.
+            return '<div style="position: relative; height: 400px; overflow: hidden; background: #0b1023;">'
+                . app(\Grafite\Html\Tags\Animations\Spaceman::class)->render()
+                . '</div>';
+        },
+
+        'animation-typewriter' => function () {
+            return app(\Grafite\Html\Tags\Animations\Typewriter::class)->render();
+        },
+
+        'dropdown-item-button' => function () {
+            $items = [
+                \Grafite\Html\Tags\DropdownItemButton::make()
+                    ->onClick("window.__clicked = 'item'")
+                    ->text('Run action')
+                    ->render(),
+            ];
+
+            return \Grafite\Html\Tags\DropdownButton::make()
+                ->id('visual-dropdown-item-button')
+                ->text('Actions')
+                ->css('btn-primary')
+                ->items($items)
+                ->render();
+        },
+
+        'nav-button' => function () {
+            $items = [
+                \Grafite\Html\Tags\NavLink::make()->url('#')->text('Home')->render(),
+                \Grafite\Html\Tags\NavButton::make()
+                    ->onClick("window.__clicked = 'nav-button'")
+                    ->text('Sign out')
+                    ->render(),
+            ];
+
+            return \Grafite\Html\Tags\Nav::make()
+                ->items($items)
+                ->render();
+        },
+
+        'nav-dropdown' => function () {
+            $dropdownItems = [
+                \Grafite\Html\Tags\DropdownItem::make()->url('#')->text('Profile')->render(),
+                \Grafite\Html\Tags\DropdownItem::make()->url('#')->text('Settings')->render(),
+            ];
+
+            $dropdown = \Grafite\Html\Tags\NavDropdown::make()
+                ->text('Account')
+                ->items($dropdownItems)
+                ->render();
+
+            return \Grafite\Html\Tags\Nav::make()
+                ->items([
+                    \Grafite\Html\Tags\NavLink::make()->url('#')->text('Home')->render(),
+                    $dropdown,
+                ])
+                ->render();
+        },
+
+        'sort-text-with-icon' => function () {
+            app()->instance('request', Request::create('http://localhost:8234/sort-text-with-icon', 'GET', [
+                'field' => 'name',
+                'field_order' => 'asc',
+            ]));
+
+            $sorted = \Grafite\Html\Tags\SortTextWithIcon::make()
+                ->field('name')
+                ->text('Name')
+                ->onClick('sortBy')
+                ->render();
+
+            $unsorted = \Grafite\Html\Tags\SortTextWithIcon::make()
+                ->field('email')
+                ->text('Email')
+                ->onClick('sortBy')
+                ->render();
+
+            return '<script>window.__sortCalls = []; window.sortBy = function (field, direction) { window.__sortCalls.push([field, direction]); };</script>'
+                . '<table class="table"><thead><tr>'
+                . "<th class=\"sort-name\">{$sorted}</th>"
+                . "<th class=\"sort-email\">{$unsorted}</th>"
+                . '</tr></thead></table>';
+        },
+
+        'lottie' => function () {
+            // Lottie::js() reads icons from ../vendor/grafite/html/images relative to
+            // the working directory (an app's public/ folder), so render it from a sandbox.
+            $sandbox = sys_get_temp_dir().'/grafite-html-visual-lottie';
+
+            if (! is_dir($sandbox.'/public')) {
+                mkdir($sandbox.'/public', 0777, true);
+                mkdir($sandbox.'/vendor/grafite/html', 0777, true);
+            }
+
+            if (! file_exists($sandbox.'/vendor/grafite/html/images')) {
+                symlink(realpath(__DIR__.'/../../images'), $sandbox.'/vendor/grafite/html/images');
+            }
+
+            $cwd = getcwd();
+            chdir($sandbox.'/public');
+
+            try {
+                $html = \Grafite\Html\Tags\Lottie::make()
+                    ->id('visual-lottie')
+                    ->icon('bell')
+                    ->trigger('click')
+                    ->render();
+            } finally {
+                chdir($cwd);
+            }
+
+            return '<div style="width: 120px; height: 120px;">'.$html.'</div>';
+        },
+
+        'fathom' => function () {
+            return '<p>Fathom analytics script is injected on this page.</p>'
+                . \Grafite\Html\Tags\Fathom::make()->render();
         },
 
         'dock' => function () {

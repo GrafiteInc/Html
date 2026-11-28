@@ -29,6 +29,16 @@ const staticComponents = [
     'skeleton',
     'gauge',
     'sparkline',
+    'badge',
+    'code',
+    'dropdown-item-button',
+    'nav-button',
+    'nav-dropdown',
+    'sort-text-with-icon',
+    'animation-hamster',
+    'animation-pulse',
+    'animation-spaceman',
+    'animation-typewriter',
 ];
 
 for (const component of staticComponents) {
@@ -68,6 +78,11 @@ const jsComponents = [
     'word-switcher',
     'swap',
     'dock',
+    'confetti',
+    'light-bar',
+    'gradient-background',
+    'magnetic-button',
+    'grid-pattern',
 ];
 
 for (const component of jsComponents) {
@@ -82,6 +97,22 @@ for (const component of jsComponents) {
         await expect(container).toHaveScreenshot(`${component}.png`);
     });
 }
+
+/**
+ * Lottie loads lottie-web from a CDN and builds an SVG from bundled JSON.
+ * With a click trigger it does not autoplay, so the first frame is stable.
+ */
+test('cdn: lottie', async ({ page }) => {
+    await page.goto('/lottie');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.locator('#visual-lottie svg')).toBeVisible({ timeout: 10000 });
+
+    const container = page.locator('.visual-test-container');
+    await expect(container).toHaveScreenshot('lottie.png', {
+        maxDiffPixelRatio: 0.02,
+    });
+});
 
 /**
  * Components that load images from external URLs.
