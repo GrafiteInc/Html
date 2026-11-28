@@ -99,8 +99,11 @@ class Confetti extends HtmlComponent
 
         $jsonOptions = json_encode($options);
 
+        // The id may contain characters (like hyphens) that are invalid in a JS identifier.
+        $function = 'HtmlConfetti_'.preg_replace('/[^A-Za-z0-9_$]/', '_', (string) $id);
+
         return <<<JS
-            const HtmlConfetti_{$id} = function (options) {
+            const {$function} = function (options) {
                 const colors = options.colors;
                 const particleCount = options.particleCount;
                 const spread = options.spread;
@@ -177,11 +180,11 @@ class Confetti extends HtmlComponent
             };
 
             document.addEventListener('DOMContentLoaded', function () {
-                HtmlConfetti_{$id}({$jsonOptions});
+                {$function}({$jsonOptions});
             });
 
             if (document.readyState !== 'loading') {
-                HtmlConfetti_{$id}({$jsonOptions});
+                {$function}({$jsonOptions});
             }
         JS;
     }

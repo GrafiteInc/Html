@@ -88,4 +88,15 @@ class ConfettiTest extends TestCase
         $this->assertStringContainsString('id="my-confetti"', $html);
         $this->assertStringContainsString('my-class', $html);
     }
+
+    public function test_hyphenated_id_produces_valid_js_identifier()
+    {
+        Confetti::make()->id('my-confetti')->render();
+
+        $js = Confetti::js();
+
+        $this->assertStringContainsString('const HtmlConfetti_my_confetti = function', $js);
+        $this->assertStringNotContainsString('HtmlConfetti_my-confetti', $js);
+        $this->assertStringContainsString('"targetId":"my-confetti"', $js);
+    }
 }
