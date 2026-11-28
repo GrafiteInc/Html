@@ -2,10 +2,13 @@
 
 namespace Grafite\Html\Components;
 
+use Grafite\Html\Components\Concerns\RendersHtmlString;
 use Illuminate\View\Component;
 
 class HtmlComponent extends Component
 {
+    use RendersHtmlString;
+
     public $id;
 
     public $css;

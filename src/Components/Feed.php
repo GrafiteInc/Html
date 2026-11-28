@@ -2,12 +2,16 @@
 
 namespace Grafite\Html\Components;
 
+use Grafite\Html\Components\Concerns\RendersHtmlString;
 use Grafite\Html\Tags\Feed as FeedTag;
 use Grafite\Html\Tags\FeedItem;
+use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
 class Feed extends Component
 {
+    use RendersHtmlString;
+
     /**
      * Create a new component instance.
      *
@@ -27,7 +31,7 @@ class Feed extends Component
     /**
      * Get the view / contents that represent the component.
      *
-     * @return \Illuminate\Contracts\View\View|\Closure|string
+     * @return View|\Closure|string
      */
     public function render()
     {

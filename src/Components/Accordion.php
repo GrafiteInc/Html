@@ -2,11 +2,15 @@
 
 namespace Grafite\Html\Components;
 
+use Grafite\Html\Components\Concerns\RendersHtmlString;
 use Grafite\Html\Tags\Accordion as AccordionTag;
+use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
 class Accordion extends Component
 {
+    use RendersHtmlString;
+
     public $show = false;
 
     /**
@@ -19,7 +23,7 @@ class Accordion extends Component
     /**
      * Get the view / contents that represent the component.
      *
-     * @return \Illuminate\Contracts\View\View|\Closure|string
+     * @return View|\Closure|string
      */
     public function render()
     {
