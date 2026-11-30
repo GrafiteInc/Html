@@ -5,6 +5,7 @@ namespace Grafite\Html;
 use Exception;
 use Grafite\Html\Commands\MakeGlobalComponentCommand;
 use Grafite\Html\Tags\Fathom;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
 
@@ -36,6 +37,20 @@ class HtmlProvider extends ServiceProvider
         $this->app['blade.compiler']->directive('htmlStyles', function ($nonce) {
             return "<?php echo app('".HtmlAssets::class."')->render('styles', $nonce); ?>";
         });
+
+        $this->app['blade.compiler']->directive('consentDefaults', function ($nonce) {
+            $nonce = trim((string) $nonce) === '' ? 'null' : $nonce;
+
+            return "<?php echo \\".Consent::class."::defaultsScript($nonce); ?>";
+        });
+
+        $this->app['blade.compiler']->if('consent', function ($category) {
+            return Consent::has($category);
+        });
+
+        // The consent cookie is written by JavaScript, so it is never
+        // encrypted. Without this, Laravel would discard it as invalid.
+        EncryptCookies::except(Consent::config()['cookie']);
 
         $this->app['blade.compiler']->directive('when', function ($expression) {
             $params = explode(',', $expression);
@@ -119,6 +134,7 @@ class HtmlProvider extends ServiceProvider
                     'hero' => Components\Hero::class,
                     'github-graph' => Components\GithubGraph::class,
                     'confetti' => Components\Confetti::class,
+                    'cookie-consent' => Components\CookieConsent::class,
                     'light-bar' => Components\LightBar::class,
                     'gradient-background' => Components\GradientBackground::class,
                     'magnetic-button' => Components\MagneticButton::class,
