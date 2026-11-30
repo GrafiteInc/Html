@@ -33,7 +33,7 @@ class NavBar extends HtmlComponent
             'class' => trim('navbar '.$class),
         ]);
 
-        $links = collect(self::$items)->implode("\n");
+        $links = self::implodeItems();
 
         self::$html = <<<html
 <nav$attributes>

@@ -7,7 +7,7 @@ class NavDropdown extends HtmlComponent
     public static function process()
     {
         $text = self::$text;
-        $items = collect(self::$items)->implode("\n");
+        $items = self::implodeItems();
 
         self::$html = <<<html
         <li class="nav-item dropdown">

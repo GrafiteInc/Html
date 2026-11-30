@@ -84,6 +84,24 @@ class HtmlComponent
         return new static;
     }
 
+    /**
+     * Join the items into one string of HTML.
+     *
+     * Each item is cast to a string first. Collection::implode() plucks
+     * instead of joining when the first item is an object other than an
+     * Illuminate Stringable, so an HtmlString (a rendered form or Blade
+     * component) leading the list emptied the output.
+     *
+     * @param  string  $glue
+     * @return string
+     */
+    public static function implodeItems($glue = "\n")
+    {
+        return collect(self::$items)
+            ->map(fn ($item) => (string) $item)
+            ->implode($glue);
+    }
+
     public static function css($css)
     {
         self::$css = $css;

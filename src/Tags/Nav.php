@@ -36,7 +36,7 @@ class Nav extends HtmlComponent
             'class' => trim('nav '.$class),
         ]);
 
-        $links = collect(self::$items)->implode("\n");
+        $links = self::implodeItems();
 
         self::$html = <<<html
 <ul$attributes>

@@ -15,7 +15,7 @@ class Feed extends HtmlComponent
 
     public static function process()
     {
-        $content = collect(self::$items)->implode("\n");
+        $content = self::implodeItems();
 
         self::$html = <<<html
         <ol class="html-component-activity-feed">

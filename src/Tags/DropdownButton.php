@@ -12,7 +12,7 @@ class DropdownButton extends HtmlComponent
         $css = self::$css;
         $menuCss = self::$menuCss;
         $text = self::$text;
-        $items = collect(self::$items)->implode("\n");
+        $items = self::implodeItems();
 
         self::$html = <<<html
     <div class="dropdown">
