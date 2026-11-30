@@ -3,6 +3,11 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v1.26.2] - 2026-11-30
+
+### Fix
+- cast items to strings before imploding
+
 ## [v1.26.1] - 2026-11-28
 
 ### Fix
