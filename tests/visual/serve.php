@@ -46,6 +46,11 @@ $app->singleton('config', function () {
     ]);
 });
 
+// Translate keys to themselves, as an app without language files would
+$app->singleton('translator', function () {
+    return new \Illuminate\Translation\Translator(new \Illuminate\Translation\ArrayLoader, 'en');
+});
+
 // Register a request instance
 $app->singleton('request', function () {
     return Request::create('http://localhost:8234/', 'GET');
@@ -749,6 +754,19 @@ function getComponentDefinitions(): array
             }
 
             return '<div style="width: 120px; height: 120px;">'.$html.'</div>';
+        },
+
+        'cookie-consent' => function () {
+            config(['html.cookie-consent.google-consent-mode.enabled' => true]);
+
+            return \Grafite\Html\Consent::defaultsScript()
+                . '<p>Page content. <a href="#" id="custom-opener" data-html-consent-open>Change cookie settings</a></p>'
+                . '<script type="text/plain" data-consent="analytics">window.analyticsRan = (window.analyticsRan || 0) + 1;</script>'
+                . '<script type="text/plain" data-consent="marketing">window.marketingRan = true;</script>'
+                . \Grafite\Html\Tags\CookieConsent::make()
+                    ->policyUrl('/privacy')
+                    ->floatingButton()
+                    ->render();
         },
 
         'fathom' => function () {

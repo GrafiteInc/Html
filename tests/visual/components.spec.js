@@ -66,6 +66,27 @@ test('static: announcement', async ({ page }) => {
 });
 
 /**
+ * The cookie consent banner and its preferences dialog are fixed or in the
+ * top layer, so screenshot them directly.
+ */
+test('js-init: cookie-consent banner', async ({ page }) => {
+    await page.goto('/cookie-consent');
+
+    const banner = page.locator('#html-cookie-consent');
+    await expect(banner).toBeVisible();
+    await expect(banner).toHaveScreenshot('cookie-consent-banner.png');
+});
+
+test('js-init: cookie-consent preferences', async ({ page }) => {
+    await page.goto('/cookie-consent');
+    await page.getByRole('button', { name: 'Customize' }).click();
+
+    const dialog = page.locator('#html-cookie-consent-preferences');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveScreenshot('cookie-consent-preferences.png');
+});
+
+/**
  * Components that rely on JS initialization but render quickly.
  * We wait a bit longer for scripts to execute.
  */

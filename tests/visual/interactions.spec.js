@@ -437,3 +437,171 @@ test.describe('fathom', () => {
         await expect(script).toHaveAttribute('defer', '');
     });
 });
+
+test.describe('cookie-consent', () => {
+    const DAY = 24 * 60 * 60;
+
+    /**
+     * @param {import('@playwright/test').Page} page
+     */
+    async function consentCookie(page) {
+        const cookie = (await page.context().cookies()).find((c) => c.name === 'html_cookie_consent');
+
+        return cookie ? { ...cookie, state: JSON.parse(decodeURIComponent(cookie.value)) } : null;
+    }
+
+    /**
+     * @param {import('@playwright/test').Page} page
+     */
+    async function consentCalls(page) {
+        return page.evaluate(() => (window.dataLayer || [])
+            .filter((entry) => entry && entry[0] === 'consent')
+            .map((entry) => ({ action: entry[1], state: entry[2] })));
+    }
+
+    test('shows the banner and holds back gated scripts until a choice is made', async ({ page }) => {
+        const errors = trackPageErrors(page);
+        await page.goto('/cookie-consent');
+
+        const banner = page.getByRole('region', { name: 'We use cookies' });
+        await expect(banner).toBeVisible();
+        await expect(banner.getByRole('link', { name: 'Cookie policy' })).toHaveAttribute('href', '/privacy');
+        await expect(page.getByRole('button', { name: 'Cookie settings' })).toBeHidden();
+
+        expect(await page.evaluate(() => window.analyticsRan)).toBeUndefined();
+        expect(await page.evaluate(() => window.marketingRan)).toBeUndefined();
+
+        const calls = await consentCalls(page);
+        expect(calls).toHaveLength(1);
+        expect(calls[0].action).toBe('default');
+        expect(calls[0].state.analytics_storage).toBe('denied');
+        expect(calls[0].state.ad_storage).toBe('denied');
+        expect(calls[0].state.security_storage).toBe('granted');
+
+        expect(await consentCookie(page)).toBeNull();
+        expect(errors).toEqual([]);
+    });
+
+    test('reject all stores a short-lived refusal and keeps scripts blocked', async ({ page }) => {
+        await page.goto('/cookie-consent');
+
+        await page.getByRole('region', { name: 'We use cookies' }).getByRole('button', { name: 'Reject all' }).click();
+
+        await expect(page.getByRole('region', { name: 'We use cookies' })).toBeHidden();
+        await expect(page.getByRole('button', { name: 'Cookie settings' })).toBeVisible();
+
+        const cookie = await consentCookie(page);
+        expect(cookie?.state.status).toBe('rejected');
+        expect(cookie?.state.categories).toEqual({ necessary: true, analytics: false, marketing: false, preferences: false });
+        expect(cookie?.expires - Date.now() / 1000).toBeGreaterThan(29 * DAY);
+        expect(cookie?.expires - Date.now() / 1000).toBeLessThan(31 * DAY);
+        expect(await page.evaluate(() => window.analyticsRan)).toBeUndefined();
+
+        await page.reload();
+        await expect(page.getByRole('region', { name: 'We use cookies' })).toBeHidden();
+        expect(await page.evaluate(() => window.analyticsRan)).toBeUndefined();
+    });
+
+    test('accept all runs gated scripts once, updates Consent Mode and fires an event', async ({ page }) => {
+        await page.goto('/cookie-consent');
+        await page.evaluate(() => {
+            document.addEventListener('html:consent', (event) => { window.consentEvent = event.detail; });
+        });
+
+        await page.getByRole('region', { name: 'We use cookies' }).getByRole('button', { name: 'Accept all' }).click();
+
+        expect(await page.evaluate(() => window.analyticsRan)).toBe(1);
+        expect(await page.evaluate(() => window.marketingRan)).toBe(true);
+        expect(await page.evaluate(() => window.consentEvent.state.status)).toBe('accepted');
+        expect(await page.evaluate(() => window.consentEvent.initial)).toBe(false);
+
+        const update = (await consentCalls(page)).find((call) => call.action === 'update');
+        expect(update?.state.analytics_storage).toBe('granted');
+        expect(update?.state.ad_user_data).toBe('granted');
+
+        const cookie = await consentCookie(page);
+        expect(cookie?.state.status).toBe('accepted');
+        expect(cookie?.expires - Date.now() / 1000).toBeGreaterThan(364 * DAY);
+
+        // Saving again must not run a script twice.
+        await page.evaluate(() => window.HtmlCookieConsent.accept());
+        expect(await page.evaluate(() => window.analyticsRan)).toBe(1);
+
+        await page.reload();
+        await expect(page.getByRole('region', { name: 'We use cookies' })).toBeHidden();
+        expect(await page.evaluate(() => window.analyticsRan)).toBe(1);
+    });
+
+    test('customize allows single categories with nothing pre-ticked', async ({ page }) => {
+        await page.goto('/cookie-consent');
+
+        await page.getByRole('button', { name: 'Customize' }).click();
+
+        const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('switch', { name: /Necessary/ })).toBeChecked();
+        await expect(dialog.getByRole('switch', { name: /Necessary/ })).toBeDisabled();
+        await expect(dialog.getByRole('switch', { name: 'Analytics' })).not.toBeChecked();
+        await expect(dialog.getByRole('switch', { name: 'Marketing' })).not.toBeChecked();
+
+        await dialog.getByRole('switch', { name: 'Analytics' }).check();
+        await dialog.getByRole('button', { name: 'Save preferences' }).click();
+
+        await expect(dialog).toBeHidden();
+        await expect(page.getByRole('button', { name: 'Cookie settings' })).toBeFocused();
+
+        expect(await page.evaluate(() => window.analyticsRan)).toBe(1);
+        expect(await page.evaluate(() => window.marketingRan)).toBeUndefined();
+        expect((await consentCookie(page))?.state.status).toBe('custom');
+    });
+
+    test('withdrawing consent deletes the category cookies and reloads', async ({ page }) => {
+        await page.goto('/cookie-consent');
+        await page.getByRole('region', { name: 'We use cookies' }).getByRole('button', { name: 'Accept all' }).click();
+
+        await page.context().addCookies([
+            { name: '_ga', value: 'GA1.1.1', domain: 'localhost', path: '/' },
+            { name: '_ga_ABC123', value: 'GS1.1', domain: 'localhost', path: '/' },
+            { name: 'session', value: 'keep', domain: 'localhost', path: '/' },
+        ]);
+
+        await page.getByRole('button', { name: 'Cookie settings' }).click();
+
+        const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+        await expect(dialog.getByRole('switch', { name: 'Analytics' })).toBeChecked();
+        await dialog.getByRole('switch', { name: 'Analytics' }).uncheck();
+
+        await Promise.all([
+            page.waitForEvent('load'),
+            dialog.getByRole('button', { name: 'Save preferences' }).click(),
+        ]);
+
+        const names = (await page.context().cookies()).map((c) => c.name);
+        expect(names).not.toContain('_ga');
+        expect(names).not.toContain('_ga_ABC123');
+        expect(names).toContain('session');
+
+        expect(await page.evaluate(() => window.analyticsRan)).toBeUndefined();
+        expect(await page.evaluate(() => window.marketingRan)).toBe(true);
+        expect((await consentCookie(page))?.state.categories.analytics).toBe(false);
+    });
+
+    test('any data-html-consent-open element opens the dialog, and Escape returns focus', async ({ page }) => {
+        await page.goto('/cookie-consent');
+
+        const opener = page.getByRole('link', { name: 'Change cookie settings' });
+        await opener.focus();
+        await opener.press('Enter');
+
+        const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+        await expect(dialog).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(opener).toBeFocused();
+
+        // Closing without choosing leaves the banner up.
+        await expect(page.getByRole('region', { name: 'We use cookies' })).toBeVisible();
+        expect(await consentCookie(page)).toBeNull();
+    });
+});
