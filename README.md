@@ -40,6 +40,32 @@ Time to publish those assets!
 php artisan vendor:publish --provider="Grafite\Html\HtmlProvider"
 ```
 
+## Cookie Consent
+
+`<x-html-cookie-consent>` shows a consent banner with Accept all, Reject all and per-category preferences. Settings live under `cookie-consent` in `config/html.php`.
+
+```blade
+<head>
+    {{-- Only needed with google-consent-mode enabled. Place it before the Google tag. --}}
+    @consentDefaults($nonce)
+</head>
+<body>
+    {{-- Held back until the visitor allows analytics --}}
+    <script type="text/plain" data-consent="analytics" src="https://example.com/analytics.js"></script>
+    <iframe data-consent="marketing" data-src="https://www.youtube-nocookie.com/embed/..."></iframe>
+
+    {{-- Rendered on the server only when allowed. Don't cache this markup across visitors. --}}
+    @consent('marketing')
+        ...
+    @endconsent
+
+    <x-html-cookie-consent policy-url="/privacy" floating-button />
+    @htmlAssets($nonce)
+</body>
+```
+
+Any element with `data-html-consent-open` reopens the preferences, so visitors can withdraw consent. In PHP, use `Grafite\Html\Consent::has('analytics')`. In JavaScript, use `window.HtmlCookieConsent.has('analytics')` or listen for the `html:consent` event.
+
 ## Documentation
 
 [https://docs.grafite.ca/utilities/html](https://docs.grafite.ca/utilities/html)
