@@ -31,7 +31,7 @@ class NavButton extends Component
     {
         return function (array $data) {
             if (empty($this->content)) {
-                $this->content = (string) $data['slot'];
+                $this->content = $this->slot($data);
             }
 
             return NavButtonTag::make()

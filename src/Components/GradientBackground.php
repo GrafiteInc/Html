@@ -47,7 +47,7 @@ class GradientBackground extends HtmlComponent
     public function render()
     {
         return function (array $data) {
-            $content = $this->content ?? $data['slot'] ?? '';
+            $content = $this->content ?? $this->slot($data) ?? '';
 
             $tag = GradientBackgroundTag::make()
                 ->content($content)

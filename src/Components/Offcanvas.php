@@ -54,7 +54,7 @@ class Offcanvas extends HtmlComponent
                 ->position($this->position)
                 ->width($this->width)
                 ->backdrop($this->backdrop)
-                ->content((string) ($data['slot'] ?? ''))
+                ->content($this->slot($data) ?? '')
                 ->render();
         };
     }

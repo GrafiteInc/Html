@@ -46,7 +46,7 @@ class Modal extends HtmlComponent
     {
         return function (array $data) {
             if (empty($this->content)) {
-                $this->content = (string) $data['slot'];
+                $this->content = $this->slot($data);
             }
 
             $modal = ModalTag::make()

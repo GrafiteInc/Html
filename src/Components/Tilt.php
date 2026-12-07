@@ -42,7 +42,7 @@ class Tilt extends HtmlComponent
             $content = $this->content;
 
             if (! $content) {
-                $content = (string) $data['slot'];
+                $content = $this->slot($data);
             }
 
             return TiltTag::make()

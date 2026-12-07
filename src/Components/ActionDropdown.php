@@ -32,7 +32,7 @@ class ActionDropdown extends HtmlComponent
     {
         return function (array $data) {
             if (empty($this->actions)) {
-                $this->actions = [(string) $data['slot']];
+                $this->actions = [$this->slot($data)];
             }
 
             return DropdownButton::make()

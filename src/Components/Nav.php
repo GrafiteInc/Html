@@ -35,7 +35,7 @@ class Nav extends HtmlComponent
             $items = $this->processItems();
 
             if (empty($items)) {
-                $items = [(string) $data['slot']];
+                $items = [$this->slot($data)];
             }
 
             $type = $this->type;

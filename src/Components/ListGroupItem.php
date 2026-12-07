@@ -3,6 +3,7 @@
 namespace Grafite\Html\Components;
 
 use Grafite\Html\Components\Concerns\RendersHtmlString;
+use Grafite\Html\Tags\HtmlComponent as Tag;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -28,15 +29,17 @@ class ListGroupItem extends Component
             $active = '';
 
             if (empty($this->content)) {
-                $this->content = (string) $data['slot'];
+                $this->content = $this->slot($data);
             }
 
             if (request()->url() === $this->href) {
                 $active = 'active';
             }
 
-            return "<a href=\"{$this->href}\" class=\"list-group-item list-group-item-action{$active}\">{$this->content}</a>\n";
+            $href = Tag::safeUrl($this->href);
+            $content = Tag::escape($this->content);
 
+            return "<a href=\"{$href}\" class=\"list-group-item list-group-item-action{$active}\">{$content}</a>\n";
         };
     }
 }

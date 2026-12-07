@@ -32,7 +32,7 @@ class NavDropdown extends HtmlComponent
     {
         return function (array $data) {
             if (empty($this->items)) {
-                $this->items = [(string) $data['slot']];
+                $this->items = [$this->slot($data)];
             }
 
             return NavDropdownTag::make()

@@ -39,7 +39,7 @@ class Feed extends Component
             $items = $this->processItems();
 
             if (empty($items)) {
-                $items = [(string) $data['slot']];
+                $items = [$this->slot($data)];
             }
 
             return FeedTag::make()->items($items)->render();

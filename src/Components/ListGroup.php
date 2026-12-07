@@ -29,7 +29,7 @@ class ListGroup extends Component
     {
         return function (array $data) {
             if (empty($this->items)) {
-                $this->items = [(string) $data['slot']];
+                $this->items = array_filter([$this->slot($data)]);
             }
 
             return ListGroupTag::make()->items($this->items)->render();

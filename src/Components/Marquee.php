@@ -51,7 +51,7 @@ class Marquee extends HtmlComponent
     public function render()
     {
         return function (array $data) {
-            $content = $this->content ?? $data['slot'] ?? '';
+            $content = $this->content ?? $this->slot($data) ?? '';
 
             return MarqueeTag::make()
                 ->content($content)

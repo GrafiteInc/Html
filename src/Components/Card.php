@@ -42,7 +42,7 @@ class Card extends HtmlComponent
     {
         return function (array $data) {
             if (empty($this->body)) {
-                $this->body = (string) $data['slot'];
+                $this->body = $this->slot($data);
             }
 
             return CardTag::make()

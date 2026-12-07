@@ -32,7 +32,7 @@ class Text extends HtmlComponent
     {
         return function (array $data) {
             if (empty($this->text)) {
-                $this->text = (string) $data['slot'];
+                $this->text = $this->slot($data);
             }
 
             return TextTag::make()

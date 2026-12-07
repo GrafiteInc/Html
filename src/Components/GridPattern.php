@@ -47,7 +47,7 @@ class GridPattern extends HtmlComponent
     public function render()
     {
         return function (array $data) {
-            $content = $this->content ?? $data['slot'] ?? '';
+            $content = $this->content ?? $this->slot($data) ?? '';
 
             $tag = GridPatternTag::make()
                 ->content($content)
