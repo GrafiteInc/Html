@@ -25,6 +25,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Minify Inline Assets
+    |--------------------------------------------------------------------------
+    |
+    | When on, the inline CSS and JavaScript that components collect for
+    | @htmlAssets, @htmlStyles and @htmlScripts is minified as it renders.
+    | Off by default: minifying runs on the request path, and most of that
+    | code is built per component instance. Each unique fragment is minified
+    | once per process and kept in a small in-memory memo.
+    |
+    */
+
+    'minify-assets' => env('HTML_MINIFY_ASSETS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Cookie Consent
     |--------------------------------------------------------------------------
     |

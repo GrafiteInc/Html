@@ -7,6 +7,107 @@ use Tests\ComponentTestCase;
 
 class HtmlAssetsTest extends ComponentTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        HtmlAssets::flushMinified();
+    }
+
+    protected function tearDown(): void
+    {
+        HtmlAssets::flushMinified();
+
+        parent::tearDown();
+    }
+
+    protected function memo(): array
+    {
+        return (new \ReflectionProperty(HtmlAssets::class, 'minified'))->getValue();
+    }
+
+    public function test_assets_are_not_minified_by_default_even_in_production()
+    {
+        $this->app['env'] = 'production';
+
+        $output = app(HtmlAssets::class)
+            ->addStyles('.a { color: red; }')
+            ->addJs('var a = 1;')
+            ->render();
+
+        $this->assertStringContainsString('.a { color: red; }', $output);
+        $this->assertStringContainsString('var a = 1;', $output);
+        $this->assertSame([], $this->memo());
+    }
+
+    public function test_assets_are_minified_when_enabled()
+    {
+        config(['html.minify-assets' => true]);
+
+        $output = app(HtmlAssets::class)
+            ->addStyles('.a { color: red; }')
+            ->addJs("var  answer   =   42;\n\n  console.log( answer );")
+            ->render();
+
+        $this->assertStringContainsString('.a{color:red}', $output);
+        $this->assertStringNotContainsString('.a { color: red; }', $output);
+        $this->assertStringContainsString('var answer=42;console.log(answer)', $output);
+    }
+
+    public function test_minified_fragments_are_memoized_across_scopes()
+    {
+        config(['html.minify-assets' => true]);
+
+        $first = app(HtmlAssets::class)->addStyles('.a { color: red; }')->render('styles');
+
+        $this->app->forgetScopedInstances();
+
+        $second = app(HtmlAssets::class)->addStyles('.a { color: red; }')->render('styles');
+
+        $this->assertSame($first, $second);
+        $this->assertCount(1, $this->memo());
+    }
+
+    public function test_minify_memo_is_bounded()
+    {
+        config(['html.minify-assets' => true]);
+
+        $assets = app(HtmlAssets::class);
+
+        for ($i = 0; $i <= HtmlAssets::MINIFY_MEMO_LIMIT + 10; $i++) {
+            $assets->addStyles(".a{$i} { color: red; }");
+        }
+
+        $output = $assets->render('styles');
+
+        $this->assertCount(HtmlAssets::MINIFY_MEMO_LIMIT, $this->memo());
+        $this->assertStringContainsString('.a0{color:red}', $output);
+    }
+
+    public function test_empty_collections_skip_minifying_but_keep_wrappers()
+    {
+        config(['html.minify-assets' => true]);
+
+        $output = app(HtmlAssets::class)->addStyles('   ')->render();
+
+        $this->assertSame([], $this->memo());
+        $this->assertStringContainsString('<style', $output);
+        $this->assertStringContainsString('window.HtmlJS = () => {', $output);
+        $this->assertStringContainsString('window.HtmlJS();', $output);
+    }
+
+    public function test_minified_js_fragments_are_separated_by_semicolons()
+    {
+        config(['html.minify-assets' => true]);
+
+        $output = app(HtmlAssets::class)
+            ->addJs('var a = 1')
+            ->addJs('(function () { return a; })()')
+            ->render('scripts');
+
+        $this->assertMatchesRegularExpression('/var a=1;\s*\(function/', $output);
+    }
+
     public function test_assets_are_shared_within_a_scope()
     {
         $this->assertSame(app(HtmlAssets::class), app(HtmlAssets::class));

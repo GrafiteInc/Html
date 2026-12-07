@@ -16,6 +16,21 @@ class HtmlAssets
     public $js = [];
 
     /**
+     * Most minified fragments kept in the in-process memo.
+     */
+    const MINIFY_MEMO_LIMIT = 500;
+
+    /**
+     * Minified inline fragments, keyed by type and content hash.
+     *
+     * Static on purpose: under Octane and queue workers it lives as long
+     * as the worker, so an unchanged fragment is minified only once.
+     *
+     * @var array<string, string>
+     */
+    protected static array $minified = [];
+
+    /**
      * Render the form assets
      *
      * @return string
@@ -109,6 +124,58 @@ class HtmlAssets
         return $this;
     }
 
+    /**
+     * Clear the memo of minified fragments.
+     */
+    public static function flushMinified(): void
+    {
+        static::$minified = [];
+    }
+
+    /**
+     * Inline assets are minified only when html.minify-assets is on. It is
+     * off by default because minifying runs on the request path and most
+     * fragments are built per component instance.
+     */
+    protected function shouldMinify(): bool
+    {
+        return (bool) config('html.minify-assets', false);
+    }
+
+    /**
+     * Minify each unique fragment once and join the results.
+     *
+     * @param  string  $type  css or js
+     * @param  array<int, string>  $fragments
+     */
+    protected function minifyFragments(string $type, array $fragments): string
+    {
+        $output = [];
+
+        foreach (array_unique($fragments) as $fragment) {
+            if (trim($fragment) === '') {
+                continue;
+            }
+
+            $key = $type.':'.hash('xxh128', $fragment);
+
+            if (! array_key_exists($key, static::$minified)) {
+                $minifier = $type === 'css' ? new CSS : new JS;
+                static::$minified[$key] = $minifier->add($fragment)->minify();
+
+                while (count(static::$minified) > static::MINIFY_MEMO_LIMIT) {
+                    unset(static::$minified[array_key_first(static::$minified)]);
+                }
+            }
+
+            $output[] = static::$minified[$key];
+        }
+
+        // Fragments are minified apart, so end each JS statement explicitly
+        // rather than relying on automatic semicolon insertion across them.
+        return implode($type === 'js' ? ";\n" : "\n", $output);
+    }
+
     protected function compileStyles($type, $nonce)
     {
         $nonce = $nonce ? ' nonce="'.e($nonce, false).'"' : '';
@@ -116,12 +183,9 @@ class HtmlAssets
 
         if (in_array($type, ['all', 'styles'])) {
             $output .= implode("\n", array_unique($this->stylesheets));
-            $styles = implode("\n", array_unique($this->styles));
-
-            if (app()->environment('production')) {
-                $minifierCSS = new CSS;
-                $styles = $minifierCSS->add($styles)->minify();
-            }
+            $styles = $this->shouldMinify()
+                ? $this->minifyFragments('css', $this->styles)
+                : implode("\n", array_unique($this->styles));
 
             $output .= "<!-- Html Styles -->\n<style {$nonce}>\n{$styles}\n</style>\n";
         }
@@ -136,12 +200,9 @@ class HtmlAssets
 
         if (in_array($type, ['all', 'scripts'])) {
             $output .= implode("\n", array_unique($this->scripts));
-            $js = implode("\n", array_unique($this->js));
-
-            if (app()->environment('production')) {
-                $minifierJS = new JS;
-                $js = $minifierJS->add($js)->minify();
-            }
+            $js = $this->shouldMinify()
+                ? $this->minifyFragments('js', $this->js)
+                : implode("\n", array_unique($this->js));
 
             $function = "window.HtmlJS = () => { {$js} };";
 

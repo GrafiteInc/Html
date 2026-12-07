@@ -41,6 +41,12 @@ Time to publish those assets!
 php artisan vendor:publish --provider="Grafite\Html\HtmlProvider"
 ```
 
+## Minifying Inline Assets
+
+Components collect inline CSS and JavaScript, which `@htmlAssets`, `@htmlStyles` and `@htmlScripts` output. This code is not minified by default. Minifying runs on every request, and most of the code is built for each component instance, so the work can't be shared between requests. Gzip or Brotli compression removes most of the size difference.
+
+To minify it anyway, set `minify-assets` to `true` in `config/html.php`, or set `HTML_MINIFY_ASSETS=true`. Each unique fragment is then minified once per PHP process and kept in a small in-memory memo. This helps most under Octane and queue workers. `Grafite\Html\HtmlAssets::flushMinified()` clears the memo.
+
 ## Cookie Consent
 
 `<x-html-cookie-consent>` shows a consent banner with Accept all, Reject all and per-category preferences. Settings live under `cookie-consent` in `config/html.php`.
