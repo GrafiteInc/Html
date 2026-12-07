@@ -95,6 +95,8 @@ A few inputs are trusted markup or code by design. Only pass them content you co
 - markup: `body`, `content`, `header` and `footer` (Card, Modal, Offcanvas, Hero, Tilt and similar), `items` that hold rendered child components (Nav, NavBar, NavDropdown, dropdown buttons, Feed), the string bodies of Accordion items, FeedItem and Dock `icon`, and Swap `on`/`off`
 - JavaScript: `onClick` on buttons, and Map `click` handlers
 
+`<x-html-tag component="...">` renders only classes that extend `Grafite\Html\Tags\HtmlComponent`, which includes classes made with `make:global-component`. Any other value throws an `InvalidArgumentException`. Never take the class name directly from request data. To choose a component from input, map known keys to classes in your own code.
+
 ### Upgrading to 2.0
 
 Escaping is the only breaking change. If you passed HTML into a value such as a table cell, heading, title, label or `text()`, wrap it in `new HtmlString(...)` or move it into a slot. Plain text values render the same as before.
