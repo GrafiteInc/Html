@@ -3,6 +3,34 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v2.0.0] - 2026-12-07
+
+### Feature
+- add remote timeout and fallback options
+- make inline asset minification opt-in and memoized
+- add escaping, safe URL, and slot helpers
+- add cookie consent banner and server helper
+
+### Fix
+- re-encode icon JSON and anchor icon name check
+- escape icon JSON and emit scripts once
+- scope HtmlAssets per request and add reset()
+- restrict html-tag component to HtmlComponent classes
+- escape rendered values and URLs
+- preserve slot markup and escape URLs
+
+### Docs
+- document escaping and trusted markup
+- document usage in README
+
+### Test
+- add XSS escaping tests and coverage
+- add cookie consent visual specs and screenshots
+- add unit tests for consent component and helper
+
+### Chore
+- update clover.xml
+
 ## [v1.26.2] - 2026-11-30
 
 ### Fix
