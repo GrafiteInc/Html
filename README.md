@@ -21,6 +21,7 @@ The HTML package lets you generate forms as well as fields with standard make co
 
 | Laravel Version | Package Tag | Supported |
 |-----------------|-------------|-----------|
+| ^12.x - ^13.x | 2.x | yes |
 | ^7.x - ^12.x | 1.x | yes |
 
 ### Installation
@@ -65,6 +66,38 @@ php artisan vendor:publish --provider="Grafite\Html\HtmlProvider"
 ```
 
 Any element with `data-html-consent-open` reopens the preferences, so visitors can withdraw consent. In PHP, use `Grafite\Html\Consent::has('analytics')`. In JavaScript, use `window.HtmlCookieConsent.has('analytics')` or listen for the `html:consent` event.
+
+## Escaping and Trusted Markup
+
+Components escape the values you give them for the place they end up in. Escaped values include text, titles, headings, labels, table cells and headers, breadcrumb and list titles, ids, classes and attribute values. A value such as `<img src=x onerror=alert(1)>` from a database renders as text, not as markup.
+
+- **URLs** (links, image, video and poster sources) must be relative or use an allowed scheme. The default schemes are `http`, `https`, `mailto` and `tel`. Anything else, such as `javascript:`, is replaced with `#` for links and an empty value for sources. Raster `data:image/...` URLs are accepted for images. Change the list with `allowed-url-schemes` in `config/html.php`.
+- **CSS values** (colours, sizes, durations) keep only the characters CSS values need, so they cannot add declarations.
+- **Values placed in JavaScript** (ids, options, popover content) are encoded as JavaScript strings or numbers.
+- **Attribute names** passed to `attributes()` must be valid names. Invalid names are dropped.
+
+To put markup into a value on purpose, pass an `Illuminate\Support\HtmlString`, or any other `Htmlable`:
+
+```php
+use Illuminate\Support\HtmlString;
+
+Table::make()->collection(collect([
+    (object) ['name' => $user->name, 'actions' => new HtmlString('<a href="/users/1/edit">Edit</a>')],
+]));
+
+Alert::make()->text(new HtmlString('<strong>Saved.</strong>'));
+```
+
+Blade slots are already trusted markup, so `<x-html-dropdown-item url="/a"><i class="fa fa-star"></i> {{ $name }}</x-html-dropdown-item>` works as before. Blade still escapes `{{ $name }}`.
+
+A few inputs are trusted markup or code by design. Only pass them content you control:
+
+- markup: `body`, `content`, `header` and `footer` (Card, Modal, Offcanvas, Hero, Tilt and similar), `items` that hold rendered child components (Nav, NavBar, NavDropdown, dropdown buttons, Feed), the string bodies of Accordion items, FeedItem and Dock `icon`, and Swap `on`/`off`
+- JavaScript: `onClick` on buttons, and Map `click` handlers
+
+### Upgrading to 2.0
+
+Escaping is the only breaking change. If you passed HTML into a value such as a table cell, heading, title, label or `text()`, wrap it in `new HtmlString(...)` or move it into a slot. Plain text values render the same as before.
 
 ## Documentation
 
