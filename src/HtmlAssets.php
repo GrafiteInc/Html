@@ -39,7 +39,7 @@ class HtmlAssets
     public function addStylesheets($stylesheets)
     {
         foreach ($stylesheets as $sheet) {
-            $this->stylesheets[] = '<link href="'.$sheet.'" rel="stylesheet">';
+            $this->stylesheets[] = '<link href="'.e($sheet, false).'" rel="stylesheet">';
         }
 
         return $this;
@@ -54,7 +54,7 @@ class HtmlAssets
     public function addScripts($scripts)
     {
         foreach ($scripts as $script) {
-            $this->scripts[] = '<script src="'.$script.'"></script>';
+            $this->scripts[] = '<script src="'.e($script, false).'"></script>';
         }
 
         return $this;
@@ -92,7 +92,7 @@ class HtmlAssets
 
     protected function compileStyles($type, $nonce)
     {
-        $nonce = $nonce ? ' nonce="'.$nonce.'"' : '';
+        $nonce = $nonce ? ' nonce="'.e($nonce, false).'"' : '';
         $output = '';
 
         if (in_array($type, ['all', 'styles'])) {
@@ -112,7 +112,7 @@ class HtmlAssets
 
     protected function compileScripts($type, $nonce)
     {
-        $nonce = $nonce ? ' nonce="'.$nonce.'"' : '';
+        $nonce = $nonce ? ' nonce="'.e($nonce, false).'"' : '';
         $output = '';
 
         if (in_array($type, ['all', 'scripts'])) {

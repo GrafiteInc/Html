@@ -12,6 +12,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Allowed URL Schemes
+    |--------------------------------------------------------------------------
+    |
+    | URLs given to components (links, image sources, video sources) are only
+    | rendered when they are relative or use one of these schemes. Anything
+    | else, such as javascript: or vbscript:, is replaced with a safe fallback.
+    |
+    */
+
+    'allowed-url-schemes' => ['http', 'https', 'mailto', 'tel'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Cookie Consent
     |--------------------------------------------------------------------------
     |

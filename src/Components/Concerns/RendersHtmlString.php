@@ -52,4 +52,25 @@ trait RendersHtmlString
 
         return new HtmlString((string) $output);
     }
+
+    /**
+     * The component's slot as trusted markup, or null when it is blank.
+     *
+     * Tags escape plain strings, so slot content written in the Blade
+     * template is handed over as an HtmlString to keep it as markup.
+     *
+     * @return HtmlString|null
+     */
+    protected function slot(array $data)
+    {
+        $slot = $data['slot'] ?? null;
+
+        if (is_null($slot)) {
+            return null;
+        }
+
+        $html = $slot instanceof Htmlable ? $slot->toHtml() : (string) $slot;
+
+        return trim((string) $html) === '' ? null : new HtmlString((string) $html);
+    }
 }
