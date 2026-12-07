@@ -163,8 +163,9 @@ class HtmlProvider extends ServiceProvider
      */
     public function register()
     {
-        $this->app->singleton(HtmlAssets::class, function ($app) {
-            return new HtmlAssets($app);
-        });
+        // Scoped, not singleton: Octane and queue workers flush scoped
+        // instances between requests and jobs, so assets never leak or
+        // accumulate across them in long-running processes.
+        $this->app->scoped(HtmlAssets::class);
     }
 }

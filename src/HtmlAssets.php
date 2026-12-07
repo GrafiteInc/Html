@@ -90,6 +90,25 @@ class HtmlAssets
         return $this;
     }
 
+    /**
+     * Clear all collected assets.
+     *
+     * Call this only once every asset has been emitted, for example
+     * between separate documents rendered in the same request or job.
+     * Never call it between @htmlStyles and @htmlScripts.
+     *
+     * @return self
+     */
+    public function reset()
+    {
+        $this->stylesheets = [];
+        $this->scripts = [];
+        $this->styles = [];
+        $this->js = [];
+
+        return $this;
+    }
+
     protected function compileStyles($type, $nonce)
     {
         $nonce = $nonce ? ' nonce="'.e($nonce, false).'"' : '';
