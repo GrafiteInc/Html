@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Components;
 
+use Illuminate\Support\HtmlString;
 use Tests\ComponentTestCase;
 
 class TableTest extends ComponentTestCase
@@ -21,8 +22,8 @@ class TableTest extends ComponentTestCase
         $this->assertStringContainsString('<table class="table table-carded"></table>', $blade);
 
         $collection = collect([
-            (object) ['id' => 1, 'job' => 'bar', 'name' => 'baz', 'actions' => '<button class="btn btn-sm btn-info">Now</button>'],
-            (object) ['id' => 2, 'job' => 'janitor', 'name' => 'jim', 'actions' => '<a>What</a>'],
+            (object) ['id' => 1, 'job' => 'bar', 'name' => 'baz', 'actions' => new HtmlString('<button class="btn btn-sm btn-info">Now</button>')],
+            (object) ['id' => 2, 'job' => 'janitor', 'name' => 'jim', 'actions' => new HtmlString('<a>What</a>')],
         ]);
 
         $template = '<x-html-table :collection="$collection" />';
