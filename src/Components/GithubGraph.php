@@ -26,6 +26,10 @@ class GithubGraph extends HtmlComponent
 
     public $remoteStorageUrl;
 
+    public $remoteTimeout;
+
+    public $remoteFallback;
+
     /**
      * Create a new component instance.
      *
@@ -42,6 +46,8 @@ class GithubGraph extends HtmlComponent
         $enablePastEntries = true,
         $localStoragePrefix = null,
         $remoteStorageUrl = null,
+        $remoteTimeout = null,
+        $remoteFallback = null,
     ) {
         $this->eventType = $eventType;
         $this->title = $title;
@@ -53,6 +59,8 @@ class GithubGraph extends HtmlComponent
         $this->enablePastEntries = $enablePastEntries;
         $this->localStoragePrefix = $localStoragePrefix;
         $this->remoteStorageUrl = $remoteStorageUrl;
+        $this->remoteTimeout = $remoteTimeout;
+        $this->remoteFallback = $remoteFallback;
     }
 
     /**
@@ -97,6 +105,14 @@ class GithubGraph extends HtmlComponent
 
             if ($this->remoteStorageUrl !== null) {
                 $tag->remoteStorageUrl($this->remoteStorageUrl);
+            }
+
+            if ($this->remoteTimeout !== null) {
+                $tag->remoteTimeout($this->remoteTimeout);
+            }
+
+            if ($this->remoteFallback !== null) {
+                $tag->remoteFallback($this->remoteFallback);
             }
 
             return $tag->render();

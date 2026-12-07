@@ -26,6 +26,10 @@ class GithubGraph extends HtmlComponent
 
     public static $remoteStorageUrl;
 
+    public static $remoteTimeout;
+
+    public static $remoteFallback;
+
     public static function eventType($value)
     {
         self::$eventType = $value;
@@ -92,6 +96,27 @@ class GithubGraph extends HtmlComponent
     public static function remoteStorageUrl($value)
     {
         self::$remoteStorageUrl = $value;
+
+        return new static;
+    }
+
+    /**
+     * Milliseconds to wait for the remote data before rendering without it.
+     */
+    public static function remoteTimeout($value)
+    {
+        self::$remoteTimeout = $value;
+
+        return new static;
+    }
+
+    /**
+     * What to render when the remote data cannot be loaded:
+     * 'empty' (default) or 'local' (use localStorage).
+     */
+    public static function remoteFallback($value)
+    {
+        self::$remoteFallback = $value;
 
         return new static;
     }
@@ -243,6 +268,10 @@ class GithubGraph extends HtmlComponent
 
         if (self::$remoteStorageUrl !== null) {
             $options['remoteStorageUrl'] = self::$remoteStorageUrl;
+            $options['remoteTimeout'] = self::normalizeRemoteTimeout(self::$remoteTimeout);
+            $options['remoteFallback'] = in_array(self::$remoteFallback, ['empty', 'local'], true)
+                ? self::$remoteFallback
+                : 'empty';
         }
 
         $jsonOptions = json_encode($options, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
@@ -378,15 +407,47 @@ class GithubGraph extends HtmlComponent
                 thead.append(tr);
 
                 let remoteData = undefined;
-                if (remoteUrl) {
-                    fetch(remoteUrl)
-                        .then(response => response.json())
-                        .then(json => {
-                            remoteData = json.data;
-                            buildGraph();
-                        });
-                } else {
+                let built = false;
+                const render = function() {
+                    if (built) return;
+                    built = true;
                     buildGraph();
+                };
+
+                if (remoteUrl) {
+                    const timeoutMs = options.remoteTimeout > 0 ? options.remoteTimeout : 5000;
+                    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    const fallback = function() {
+                        if (built) return;
+                        // An empty object still counts as remote data, so the graph renders empty.
+                        remoteData = options.remoteFallback === 'local' ? undefined : {};
+                        render();
+                    };
+                    const timer = setTimeout(function() {
+                        if (controller) controller.abort();
+                        fallback();
+                    }, timeoutMs);
+
+                    fetch(remoteUrl, {
+                        signal: controller ? controller.signal : undefined,
+                        headers: { Accept: 'application/json' },
+                    })
+                        .then(response => {
+                            if (!response.ok) throw new Error('HTTP ' + response.status);
+                            return response.json();
+                        })
+                        .then(json => {
+                            if (built) return;
+                            if (!json || typeof json.data !== 'object' || json.data === null) {
+                                throw new Error('Invalid remote data');
+                            }
+                            remoteData = json.data;
+                            render();
+                        })
+                        .catch(fallback)
+                        .finally(() => clearTimeout(timer));
+                } else {
+                    render();
                 }
 
                 function buildGraph() {
@@ -565,6 +626,15 @@ class GithubGraph extends HtmlComponent
                 new {$function}({$jsonOptions});
             });
         JS;
+    }
+
+    protected static function normalizeRemoteTimeout($value): int
+    {
+        if (! is_numeric($value) || (int) $value <= 0) {
+            return 5000;
+        }
+
+        return min((int) $value, 60000);
     }
 
     public static function process()

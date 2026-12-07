@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use Grafite\Html\Tags\GithubGraph;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class GithubGraphTest extends TestCase
@@ -105,6 +106,84 @@ class GithubGraphTest extends TestCase
 
         $this->assertStringContainsString('remoteStorageUrl', $js);
         $this->assertStringContainsString('api.example.com', $js);
+    }
+
+    public function test_remote_request_has_timeout_and_failure_path()
+    {
+        GithubGraph::make()
+            ->remoteStorageUrl('https://api.example.com/data')
+            ->render();
+
+        $js = GithubGraph::js();
+
+        $this->assertStringContainsString('AbortController', $js);
+        $this->assertStringContainsString('response.ok', $js);
+        $this->assertStringContainsString('.catch(fallback)', $js);
+        $this->assertStringContainsString('clearTimeout(timer)', $js);
+        $this->assertStringContainsString('"remoteTimeout":5000', $js);
+        $this->assertStringContainsString('"remoteFallback":"empty"', $js);
+    }
+
+    public function test_custom_remote_timeout_and_fallback()
+    {
+        GithubGraph::make()
+            ->remoteStorageUrl('https://api.example.com/data')
+            ->remoteTimeout(2000)
+            ->remoteFallback('local')
+            ->render();
+
+        $js = GithubGraph::js();
+
+        $this->assertStringContainsString('"remoteTimeout":2000', $js);
+        $this->assertStringContainsString('"remoteFallback":"local"', $js);
+    }
+
+    #[DataProvider('invalidTimeouts')]
+    public function test_invalid_remote_timeout_is_normalized($value, $expected)
+    {
+        GithubGraph::make()
+            ->remoteStorageUrl('https://api.example.com/data')
+            ->remoteTimeout($value)
+            ->render();
+
+        $this->assertStringContainsString('"remoteTimeout":'.$expected, GithubGraph::js());
+    }
+
+    public static function invalidTimeouts()
+    {
+        return [
+            'zero' => [0, 5000],
+            'negative' => [-5, 5000],
+            'non-numeric' => ['abc', 5000],
+            'too large' => [999999, 60000],
+            'numeric string' => ['1500', 1500],
+        ];
+    }
+
+    public function test_unknown_remote_fallback_defaults_to_empty()
+    {
+        GithubGraph::make()
+            ->remoteStorageUrl('https://api.example.com/data')
+            ->remoteFallback('<script>')
+            ->render();
+
+        $js = GithubGraph::js();
+
+        $this->assertStringContainsString('"remoteFallback":"empty"', $js);
+        $this->assertStringNotContainsString('<script>', $js);
+    }
+
+    public function test_remote_options_omitted_without_remote_url()
+    {
+        GithubGraph::make()
+            ->remoteTimeout(2000)
+            ->remoteFallback('local')
+            ->render();
+
+        $js = GithubGraph::js();
+
+        $this->assertStringNotContainsString('"remoteTimeout"', $js);
+        $this->assertStringNotContainsString('"remoteFallback"', $js);
     }
 
     public function test_no_external_scripts()

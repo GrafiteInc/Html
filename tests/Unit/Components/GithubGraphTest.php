@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Components;
 
+use Grafite\Html\Tags\GithubGraph as GithubGraphTag;
 use Tests\ComponentTestCase;
 
 class GithubGraphTest extends ComponentTestCase
@@ -40,6 +41,20 @@ class GithubGraphTest extends ComponentTestCase
         $blade = (string) $this->blade($template);
 
         $this->assertStringContainsString('github-contrib', $blade);
+    }
+
+    public function test_with_remote_timeout_and_fallback()
+    {
+        $template = "<x-html-github-graph remote-storage-url='https://api.example.com/data' remote-timeout='2000' remote-fallback='local' />";
+
+        $blade = (string) $this->blade($template);
+
+        $this->assertStringContainsString('github-contrib', $blade);
+
+        $js = GithubGraphTag::js();
+
+        $this->assertStringContainsString('"remoteTimeout":2000', $js);
+        $this->assertStringContainsString('"remoteFallback":"local"', $js);
     }
 
     public function test_with_local_storage_prefix()
