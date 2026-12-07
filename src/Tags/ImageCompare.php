@@ -156,9 +156,9 @@ class ImageCompare extends HtmlComponent
 
     public static function styles()
     {
-        $width = self::$width;
-        $height = self::$height;
-        $color = self::$color;
+        $width = is_numeric(self::$width) ? self::$width + 0 : '';
+        $height = is_numeric(self::$height) ? self::$height + 0 : '';
+        $color = self::cssValue(self::$color ?? 'var(--bs-primary)');
 
         return <<<CSS
             .img-comp-container {
@@ -194,13 +194,13 @@ class ImageCompare extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $imageA = self::$imageA;
-        $imageB = self::$imageB;
-        $width = self::$width;
-        $height = self::$height;
+        $imageA = self::safeUrl(self::$imageA, '', true);
+        $imageB = self::safeUrl(self::$imageB, '', true);
+        $width = is_numeric(self::$width) ? self::$width + 0 : '';
+        $height = is_numeric(self::$height) ? self::$height + 0 : '';
 
         self::$html = <<<HTML
             <div id="{$id}" class="img-comp-container">

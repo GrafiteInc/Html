@@ -45,11 +45,12 @@ class Table extends HtmlComponent
 
     public static function process()
     {
-        $collection = self::$collection;
+        $collection = collect(self::$collection ?? []);
         $keys = self::$keys;
         $sortable = self::$sortable;
         $headers = self::$headers;
-        $class = self::$css ?? 'table';
+        $class = self::escapeAttribute(self::$css ?? 'table');
+        $body = '';
 
         // Handles Eloquent Models
         if ($collection->first() instanceof Model) {
@@ -64,11 +65,11 @@ class Table extends HtmlComponent
 
                 foreach ($keys as $key) {
                     $class = (collect($keys)->last() === $key) ? 'class="text-right"' : '';
-                    $value = $item->$key ?? 'N/A';
-                    $attributes .= "<td ${class}>${value}</td>";
+                    $value = self::escape($item->$key ?? 'N/A');
+                    $attributes .= "<td {$class}>{$value}</td>";
                 }
 
-                return "<tr>${attributes}</tr>";
+                return "<tr>{$attributes}</tr>";
             })->implode('');
         }
 
@@ -78,12 +79,13 @@ class Table extends HtmlComponent
                 $body = $collection->map(function ($item, $key) use ($keys) {
                     $attributes = '';
 
-                    $title = Str::of($keys[$key])->title()->replace('_', ' ');
+                    $title = self::escape((string) Str::of($keys[$key] ?? $key)->title()->replace('_', ' '));
+                    $value = self::escape($item);
 
-                    $attributes .= "<td>${title}</td>";
-                    $attributes .= "<td class=\"text-right\">${item}</td>";
+                    $attributes .= "<td>{$title}</td>";
+                    $attributes .= "<td class=\"text-right\">{$value}</td>";
 
-                    return "<tr>${attributes}</tr>";
+                    return "<tr>{$attributes}</tr>";
                 })->implode('');
             }
 
@@ -98,11 +100,11 @@ class Table extends HtmlComponent
 
                     foreach ($keys as $key) {
                         $class = (collect($keys)->last() === $key) ? 'class="text-right"' : '';
-                        $value = $item->$key;
-                        $attributes .= "<td ${class}>${value}</td>";
+                        $value = self::escape($item->$key ?? null);
+                        $attributes .= "<td {$class}>{$value}</td>";
                     }
 
-                    return "<tr>${attributes}</tr>";
+                    return "<tr>{$attributes}</tr>";
                 })->implode('');
             }
         }
@@ -113,9 +115,9 @@ class Table extends HtmlComponent
 
         // Transform header text to cleaner text
         $headers = collect($headers)->map(function ($field, $item) use ($headers, $sortable) {
-            $value = Str::of($item)->title()->replace('_', ' ');
+            $value = (string) Str::of($item)->title()->replace('_', ' ');
 
-            $headerValue = $value;
+            $headerValue = self::escape($value);
 
             if ($sortable) {
                 $headerValue = SortTextWithIcon::make()->text($value)->field($field)->onClick($sortable)->render();
@@ -123,9 +125,9 @@ class Table extends HtmlComponent
 
             $class = (collect($headers)->last() === $item) ? 'class="text-right"' : '';
 
-            return "<th ${class}>${headerValue}</th>";
+            return "<th {$class}>{$headerValue}</th>";
         })->implode('');
 
-        self::$html = "<table class=\"${class}\">${headers}${body}</table>";
+        self::$html = "<table class=\"{$class}\">{$headers}{$body}</table>";
     }
 }

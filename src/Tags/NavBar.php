@@ -23,11 +23,9 @@ class NavBar extends HtmlComponent
             $class = " $class ".self::$css;
         }
 
-        $brand = self::$brand ?? '';
+        $brand = self::escape(self::$brand ?? '');
 
-        if (! self::$id) {
-            $id = 'html_'.Str::uuid();
-        }
+        $id = self::safeId(self::$id ?? 'html_'.Str::uuid());
 
         $attributes = self::processAttributes([
             'class' => trim('navbar '.$class),

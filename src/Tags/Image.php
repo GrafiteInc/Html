@@ -71,9 +71,9 @@ class Image extends HtmlComponent
     {
         $html = '';
         $lazy = '';
-        $alt = self::$alt;
-        $source = self::$source;
-        $class = self::$css;
+        $alt = self::escapeAttribute(self::$alt);
+        $source = self::safeUrl(self::$source, '', true);
+        $class = (string) self::$css;
 
         if (self::$lazy) {
             $lazy = ' loading="lazy"';
@@ -91,7 +91,7 @@ class Image extends HtmlComponent
             $html .= '<div class="html-placeholder">';
         }
 
-        $class = trim($class);
+        $class = self::escapeAttribute(trim($class));
         $html .= "<img {$lazy} class=\"{$class}\" src=\"{$source}\" alt=\"{$alt}\" />";
 
         if (self::$placeholder) {

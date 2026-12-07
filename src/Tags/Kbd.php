@@ -58,12 +58,12 @@ class Kbd extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? null;
+        self::$id = self::safeId(static::$attributes['id'] ?? null);
 
         $id = self::$id ? ' id="'.self::$id.'"' : '';
-        $size = self::$size ?? 'md';
-        $css = self::$css ?? '';
-        $text = self::$text ?? '';
+        $size = self::escapeAttribute(self::$size ?? 'md');
+        $css = self::escapeAttribute(self::$css ?? '');
+        $text = self::escape(self::$text ?? '');
 
         self::$html = <<<HTML
         <kbd{$id} class="html-kbd html-kbd-{$size} {$css}">{$text}</kbd>

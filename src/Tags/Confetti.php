@@ -97,10 +97,10 @@ class Confetti extends HtmlComponent
         $options['colors'] = self::$colors ?? ['#26ccff', '#a25afd', '#ff5e7e', '#88ff5a', '#fcff42', '#ffa62d', '#ff36ff'];
         $options['duration'] = (int) (self::$duration ?? 3000);
 
-        $jsonOptions = json_encode($options);
+        $jsonOptions = json_encode($options, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
         // The id may contain characters (like hyphens) that are invalid in a JS identifier.
-        $function = 'HtmlConfetti_'.preg_replace('/[^A-Za-z0-9_$]/', '_', (string) $id);
+        $function = 'HtmlConfetti_'.self::jsIdentifier($id);
 
         return <<<JS
             const {$function} = function (options) {
@@ -191,10 +191,11 @@ class Confetti extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.str_replace('-', '_', Str::uuid());
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.str_replace('-', '_', Str::uuid()));
 
         $id = self::$id;
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
+        // The content is trusted markup (the component slot).
         $content = self::$content ?? '';
 
         self::$html = <<<HTML

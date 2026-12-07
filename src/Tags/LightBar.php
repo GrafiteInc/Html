@@ -105,15 +105,16 @@ class LightBar extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
+        // The content is trusted markup (the component slot).
         $content = self::$content ?? '';
-        $color = self::$color ?? '#3b82f6';
+        $color = self::cssValue(self::$color ?? '#3b82f6');
         $position = self::$position === 'bottom' ? 'html-light-bar-bottom' : 'html-light-bar-top';
-        $height = self::$height ?? '4px';
-        $blur = self::$blur ?? '60px';
+        $height = self::cssValue(self::$height ?? '4px');
+        $blur = self::cssValue(self::$blur ?? '60px');
 
         self::$html = <<<HTML
             <div id="{$id}" class="html-light-bar {$css}">

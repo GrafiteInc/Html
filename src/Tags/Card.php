@@ -63,13 +63,14 @@ class Card extends HtmlComponent
 
     public static function process()
     {
+        // body, header and footer are trusted markup (slots); the rest are values.
         $body = self::$body;
-        $title = self::$title;
+        $title = self::escape(self::$title);
         $header = self::$header;
         $footer = self::$footer;
-        $imageSrc = self::$imageSrc;
-        $imageAlt = self::$imageAlt;
-        $shadow = self::$shadow;
+        $imageSrc = self::safeUrl(self::$imageSrc, '', true);
+        $imageAlt = self::escapeAttribute(self::$imageAlt);
+        $shadow = self::escapeAttribute(self::$shadow);
 
         $bodyHtml = ($body) ? $body : '';
         $imageAltHtml = ($imageAlt) ? $imageAlt : '';

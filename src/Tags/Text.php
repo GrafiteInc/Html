@@ -143,10 +143,10 @@ class Text extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $text = self::$text;
+        $text = self::escape(self::$text);
 
         self::$html = <<<HTML
             <span id="{$id}">

@@ -27,7 +27,10 @@ html;
                 $active = ' active';
             }
 
-            $steps .= "<li class=\"breadcrumb-item{$active}\"><a href=\"{$link}\">{$title}</a></li>\n";
+            $href = self::safeUrl($link);
+            $text = self::escape($title);
+
+            $steps .= "<li class=\"breadcrumb-item{$active}\"><a href=\"{$href}\">{$text}</a></li>\n";
         }
 
         return $steps;

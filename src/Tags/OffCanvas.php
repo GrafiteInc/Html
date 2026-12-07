@@ -44,13 +44,14 @@ class OffCanvas extends HtmlComponent
 
     public static function process()
     {
-        $css = self::$css ?? '';
-        $text = self::$text ?? '';
-        $width = self::$width ?? '';
-        $position = self::$position ?? 'end';
-        $backdrop = self::$backdrop ?? 'true';
+        $css = self::escapeAttribute(self::$css ?? '');
+        $text = self::escape(self::$text ?? '');
+        $width = self::cssValue(self::$width ?? '');
+        $position = self::escapeAttribute(self::$position ?? 'end');
+        $backdrop = self::escapeAttribute(self::$backdrop ?? 'true');
+        // The content is trusted markup (the component slot).
         $content = self::$content ?? '';
-        $id = self::$id ?? 'html_component_offcanvas_'.Str::uuid();
+        $id = self::safeId(self::$id ?? 'html_component_offcanvas_'.Str::uuid());
 
         if ($width) {
             $width = "style=\"width: {$width};\"";

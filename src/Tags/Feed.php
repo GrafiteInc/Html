@@ -26,7 +26,7 @@ html;
 
     public static function styles()
     {
-        $borderColor = self::$borderColor ?? '#FFF';
+        $borderColor = self::cssValue(self::$borderColor ?? '#FFF');
 
         return <<<styles
 .html-component-activity-feed {

@@ -51,7 +51,7 @@ class Announcement extends HtmlComponent
 
     public static function js()
     {
-        $timeout = self::$timeout;
+        $timeout = (int) self::$timeout;
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', function () {
@@ -65,7 +65,7 @@ class Announcement extends HtmlComponent
 
     public static function styles()
     {
-        $position = self::$position ?? 'top';
+        $position = in_array(self::$position, ['top', 'bottom'], true) ? self::$position : 'top';
 
         return <<<CSS
             .html-announcement {
@@ -81,9 +81,9 @@ class Announcement extends HtmlComponent
 
     public static function process()
     {
-        $bg = self::$background ?? 'info';
-        $message = self::$text;
-        $heading = self::$heading;
+        $bg = self::escapeAttribute(self::$background ?? 'info');
+        $message = self::escape(self::$text);
+        $heading = self::escape(self::$heading);
 
         $class = "alert-{$bg}";
         $header = '';

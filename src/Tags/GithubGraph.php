@@ -245,10 +245,11 @@ class GithubGraph extends HtmlComponent
             $options['remoteStorageUrl'] = self::$remoteStorageUrl;
         }
 
-        $jsonOptions = json_encode($options);
+        $jsonOptions = json_encode($options, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $function = 'GithubContributions_'.self::jsIdentifier($id);
 
         return <<<JS
-            const GithubContributions_{$id} = function(options) {
+            const {$function} = function(options) {
                 const targetId = options && options.targetId ? options.targetId : 'github-contrib';
                 const dataStore = options && options.localStoragePrefix ? options.localStoragePrefix : '';
                 const remoteUrl = options && options.remoteStorageUrl ? options.remoteStorageUrl : undefined;
@@ -483,11 +484,11 @@ class GithubGraph extends HtmlComponent
                                 date = new Date(date.getTime() - (offset * 60 * 1000));
 
                                 if (eventType == "gradient") {
-                                    div.innerHTML = data ? data : "No";
+                                    div.textContent = data ? data : "No";
                                 } else {
-                                    div.innerHTML = data ? "1" : "No";
+                                    div.textContent = data ? "1" : "No";
                                 }
-                                div.innerHTML += " event" + (data > 1 ? "s" : "") + " on " + date.toLocaleString('default', { month: 'long' }) + " " + nthNumber(date.getDate());
+                                div.textContent += " event" + (data > 1 ? "s" : "") + " on " + date.toLocaleString('default', { month: 'long' }) + " " + nthNumber(date.getDate());
                                 this.append(div);
                             });
                             td.addEventListener('mouseleave', function() {
@@ -507,8 +508,11 @@ class GithubGraph extends HtmlComponent
                     td.colSpan = 40;
                     let a = document.createElement('a');
                     a.className = "muted";
-                    a.href = link.url;
-                    a.innerHTML = link.title;
+                    // Only http(s), relative and fragment links; the title is text.
+                    if (/^(https?:\/\/|\/|#|\?)/i.test(String(link.url || ''))) {
+                        a.href = link.url;
+                    }
+                    a.textContent = link.title;
                     a.target = link.target ? link.target : '';
                     td.append(a);
                     tr.append(td);
@@ -533,7 +537,7 @@ class GithubGraph extends HtmlComponent
                     } else {
                         for (let event in events) {
                             let span = document.createElement('span');
-                            span.innerHTML = events[event].label;
+                            span.textContent = events[event].label;
                             td.append(span);
                             let div = document.createElement('div');
                             div.className = "grid";
@@ -546,7 +550,7 @@ class GithubGraph extends HtmlComponent
 
                     let h2 = document.createElement('h2');
                     title = title.replace('%', eventCount);
-                    h2.innerHTML = title;
+                    h2.textContent = title;
                     elem.append(h2);
 
                     tableElem.append(thead);
@@ -558,17 +562,17 @@ class GithubGraph extends HtmlComponent
             };
 
             document.addEventListener('DOMContentLoaded', function() {
-                new GithubContributions_{$id}({$jsonOptions});
+                new {$function}({$jsonOptions});
             });
         JS;
     }
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.str_replace('-', '_', Str::uuid());
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.str_replace('-', '_', Str::uuid()));
 
         $id = self::$id;
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
 
         self::$html = "<div id=\"{$id}\" class=\"github-contrib {$css}\"></div>";
     }

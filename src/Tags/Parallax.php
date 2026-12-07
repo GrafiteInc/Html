@@ -60,8 +60,8 @@ class Parallax extends HtmlComponent
         $config = json_encode([
             'scale' => (float) (self::$scale ?? 1.2),
             'delay' => (float) (self::$delay ?? 0.4),
-            'orientation' => self::$orientation ?? 'up',
-        ]);
+            'orientation' => (string) (self::$orientation ?? 'up'),
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
         return <<<JS
            document.addEventListener('DOMContentLoaded', (event) => {
@@ -80,11 +80,11 @@ class Parallax extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $image = self::$image;
-        $css = self::$css;
+        $image = self::safeUrl(self::$image, '', true);
+        $css = self::escapeAttribute(self::$css);
 
         self::$html = <<<HTML
              <img id="{$id}" class="{$css}" src="{$image}">

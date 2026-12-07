@@ -67,12 +67,12 @@ class Video extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
         $type = self::$type;
-        $source = self::$source;
-        $poster = self::$poster ?? '';
+        $source = self::safeUrl(self::$source, '');
+        $poster = self::safeUrl(self::$poster ?? '', '', true);
 
         if ($type === 'video') {
             self::$html = <<<HTML

@@ -23,11 +23,20 @@ class SortTextWithIcon extends HtmlComponent
         }
 
         $icon = (! is_null(self::$field)) ? "<span class=\"fa {$icon}\"></span>" : '';
-        $text = self::$text;
-        $onClick = self::$onClick;
-        $field = self::$field;
+        $text = self::escape(self::$text);
+        $onClick = '';
 
-        self::$html = "<span class=\"html-component-pointer\" onclick=\"$onClick('{$field}', '{$direction}')\">{$text} {$icon}</span>";
+        // onClick names a JavaScript function; anything else is dropped.
+        $function = self::jsFunctionName(self::$onClick);
+
+        if ($function) {
+            // A validated name plus jsString() literals holds no " < > or &,
+            // so it is already safe in a double-quoted attribute.
+            $handler = $function.'('.self::jsString(self::$field).', '.self::jsString($direction).')';
+            $onClick = ' onclick="'.$handler.'"';
+        }
+
+        self::$html = "<span class=\"html-component-pointer\"{$onClick}>{$text} {$icon}</span>";
     }
 
     public static function styles()

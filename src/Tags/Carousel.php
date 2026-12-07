@@ -9,7 +9,7 @@ class Carousel extends HtmlComponent
 {
     public static function process()
     {
-        $id = self::$id ?? 'html_carousel_'.Str::uuid().'_';
+        $id = self::safeId(self::$id ?? 'html_carousel_'.Str::uuid().'_');
 
         if (! Str::of(get_class(self::$items))->contains('Collection')) {
             throw new Exception('Items must be a collection.', 1);
@@ -18,13 +18,17 @@ class Carousel extends HtmlComponent
         $indicators = self::$items->map(function ($item, $key) use ($id) {
             $active = ($key === 1) ? 'active' : '';
 
-            return "<button data-target=\"#${id}Indicators\" data-bs-target=\"#${id}Indicators\" data-slide-to=\"${key}\" data-bs-slide-to=\"${key}\" class=\"{$active}\"></button>";
+            $key = self::escapeAttribute($key);
+
+            return "<button data-target=\"#{$id}Indicators\" data-bs-target=\"#{$id}Indicators\" data-slide-to=\"{$key}\" data-bs-slide-to=\"{$key}\" class=\"{$active}\"></button>";
         })->implode("\n");
 
         $items = self::$items->map(function ($item, $key) {
             $active = ($key === 1) ? ' active' : '';
 
-            return "<div class=\"carousel-item{$active}\"><img src=\"{$item}\" class=\"d-block w-100\"></div>";
+            $src = self::safeUrl($item, '', true);
+
+            return "<div class=\"carousel-item{$active}\"><img src=\"{$src}\" class=\"d-block w-100\"></div>";
         })->implode("\n");
 
         self::$html = <<<html

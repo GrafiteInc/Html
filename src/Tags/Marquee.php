@@ -141,13 +141,14 @@ class Marquee extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
+        // The content is trusted markup (the component slot).
         $content = self::$content ?? '';
-        $css = self::$css ?? '';
-        $repeat = self::$repeat ?? 4;
-        $duration = self::$duration ?? '40s';
+        $css = self::escapeAttribute(self::$css ?? '');
+        $repeat = (int) (self::$repeat ?? 4);
+        $duration = self::cssValue(self::$duration ?? '40s');
         $vertical = self::$vertical ? 'html-vertical' : 'html-horizontal';
         $reverse = self::$reverse ? 'html-reverse' : '';
         $pauseOnHover = self::$pauseOnHover ? 'html-pause-on-hover' : '';

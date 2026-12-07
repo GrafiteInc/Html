@@ -57,18 +57,20 @@ class Lightbox extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
         self::$gallery = self::$gallery ?? 'lightbox_'.Str::uuid();
 
         $id = self::$id;
         $html = '<div id="'.$id.'" class="lightbox-gallery">';
-        $gallery = self::$gallery;
-        $items = self::$items;
-        $thumbnailCss = self::$thumbnailCss;
+        $gallery = self::escapeAttribute(self::$gallery);
+        $items = self::$items ?? [];
+        $thumbnailCss = self::escapeAttribute(self::$thumbnailCss);
 
         foreach ($items as $key => $item) {
-            $html .= "<a class='lightbox-image-container' href='{$item}' data-fslightbox='{$gallery}'>
-                <img class='{$thumbnailCss}' src='{$item}'>
+            $href = self::safeUrl($item, '', true);
+
+            $html .= "<a class='lightbox-image-container' href='{$href}' data-fslightbox='{$gallery}'>
+                <img class='{$thumbnailCss}' src='{$href}'>
             </a>";
         }
 

@@ -2,6 +2,8 @@
 
 namespace Grafite\Html\Tags;
 
+use Illuminate\Contracts\Support\Htmlable;
+
 class Popover extends HtmlComponent
 {
     public static $title;
@@ -50,7 +52,9 @@ class Popover extends HtmlComponent
             $hide = 2000;
         }
 
-        $content = str_replace("\n", '', self::$content ?? '');
+        // The content is trusted markup (Bootstrap renders it with html: true);
+        // it is encoded only so it cannot leave the JavaScript string.
+        $content = self::jsString(str_replace("\n", '', (string) (self::$content instanceof Htmlable ? self::$content->toHtml() : (self::$content ?? ''))));
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', (event) => {
@@ -58,7 +62,7 @@ class Popover extends HtmlComponent
                 const popoverList = [...popoverTriggerList].map(popoverTriggerEl => new bootstrap.Popover(popoverTriggerEl, {
                     html: true,
                     container: 'body',
-                    content: '$content',
+                    content: $content,
                     delay: { "show": 0, "hide": $hide },
                     template: '<div class="popover html-popover shadow-sm" role="tooltip"><div class="popover-header"></div><div class="popover-body"></div></div>'
                 }))
@@ -75,9 +79,9 @@ class Popover extends HtmlComponent
 
     public static function process()
     {
-        $css = self::$css ?? 'btn btn-secondary';
-        $title = self::$title ?? '';
-        $trigger = self::$trigger ?? 'click';
+        $css = self::escapeAttribute(self::$css ?? 'btn btn-secondary');
+        $title = self::escape(self::$title ?? '');
+        $trigger = self::escapeAttribute(self::$trigger ?? 'click');
 
         self::$html = <<<html
                 <button type="button" class="$css"

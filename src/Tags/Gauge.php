@@ -152,6 +152,18 @@ class Gauge extends HtmlComponent
         CSS;
     }
 
+    /**
+     * A numeric value, or the default when it is not a number.
+     *
+     * @param  mixed  $value
+     * @param  int|float  $default
+     * @return int|float
+     */
+    protected static function number($value, $default)
+    {
+        return is_numeric($value) ? $value + 0 : $default;
+    }
+
     protected static function sizeInPixels($size)
     {
         return match ($size) {
@@ -182,18 +194,20 @@ class Gauge extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? null;
+        self::$id = self::safeId(static::$attributes['id'] ?? null);
 
-        $value = self::$value ?? 0;
-        $min = self::$min ?? 0;
-        $max = self::$max ?? 100;
-        $size = self::sizeInPixels(self::$size ?? 'md');
-        $thickness = self::$thickness ?? 10;
-        $color = self::resolveColor($value, self::$color ?? 'primary', self::$thresholds ?? []);
-        $label = self::$label ?? '';
-        $unit = self::$unit ?? '';
+        $value = self::number(self::$value, 0);
+        $min = self::number(self::$min, 0);
+        $max = self::number(self::$max, 100);
+        $size = self::number(self::sizeInPixels(self::$size ?? 'md'), 120);
+        $thickness = self::number(self::$thickness, 10);
+        $color = self::escapeAttribute(self::resolveColor($value, self::$color ?? 'primary', self::$thresholds ?? []));
+        $labelText = self::$label ?? '';
+        $label = self::escape($labelText);
+        $labelAttribute = self::escapeAttribute($labelText);
+        $unit = self::escape(self::$unit ?? '');
         $showValue = self::$showValue ?? true;
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
 
         $radius = ($size - $thickness) / 2;
         $circumference = 2 * M_PI * $radius;
@@ -216,7 +230,7 @@ class Gauge extends HtmlComponent
             : '';
 
         self::$html = <<<HTML
-        <div{$id} class="html-gauge text-{$color} {$css}" style="--html-gauge-size: {$size}px;" role="meter" aria-valuenow="{$value}" aria-valuemin="{$min}" aria-valuemax="{$max}" aria-label="{$label}">
+        <div{$id} class="html-gauge text-{$color} {$css}" style="--html-gauge-size: {$size}px;" role="meter" aria-valuenow="{$value}" aria-valuemin="{$min}" aria-valuemax="{$max}" aria-label="{$labelAttribute}">
             <svg width="{$size}" height="{$size}" viewBox="0 0 {$size} {$size}">
                 <circle class="html-gauge-track" cx="{$center}" cy="{$center}" r="{$radius}" stroke-width="{$thickness}" fill="none"></circle>
                 <circle class="html-gauge-value" cx="{$center}" cy="{$center}" r="{$radius}" stroke-width="{$thickness}" fill="none" stroke="currentColor" stroke-dasharray="{$circumference}" stroke-dashoffset="{$offset}" transform="rotate(-90 {$center} {$center})"></circle>

@@ -6,7 +6,7 @@ class NavLink extends HtmlComponent
 {
     public static function process()
     {
-        $text = self::$text;
+        $text = self::escape(self::$text);
 
         $attributes = self::processAttributes([
             'href' => self::$url,

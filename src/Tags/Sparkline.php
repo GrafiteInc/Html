@@ -139,18 +139,18 @@ class Sparkline extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? null;
+        self::$id = self::safeId(static::$attributes['id'] ?? null);
 
         $data = self::$data ?? [];
-        $width = self::$width ?? 120;
-        $height = self::$height ?? 32;
-        $strokeWidth = self::$strokeWidth ?? 2;
-        $color = self::$color ?? 'primary';
+        $width = is_numeric(self::$width) ? self::$width + 0 : 120;
+        $height = is_numeric(self::$height) ? self::$height + 0 : 32;
+        $strokeWidth = is_numeric(self::$strokeWidth) ? self::$strokeWidth + 0 : 2;
+        $color = self::escapeAttribute(self::$color ?? 'primary');
         $area = self::$area ?? false;
         $showDot = self::$showDot ?? false;
         $type = self::$type ?? 'line';
-        $css = self::$css ?? '';
-        $label = self::$label ?? 'Sparkline chart';
+        $css = self::escapeAttribute(self::$css ?? '');
+        $label = self::escapeAttribute(self::$label ?? 'Sparkline chart');
 
         $id = self::$id ? ' id="'.self::$id.'"' : '';
 

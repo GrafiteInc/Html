@@ -46,10 +46,10 @@ class WordSwitcher extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
-        $items = json_encode(self::$items);
-        $delay = self::$delay ?? 3000;
-        $duration = self::$duration ?? 250;
-        $random = self::$random ?? false;
+        $items = json_encode(self::$items, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $delay = (int) (self::$delay ?? 3000);
+        $duration = (int) (self::$duration ?? 250);
+        $random = (self::$random ?? false) ? '1' : '';
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', (event) => {
@@ -77,7 +77,7 @@ class WordSwitcher extends HtmlComponent
                         }
 
                         const span = document.createElement('span');
-                            span.innerHTML = words[curWord];
+                            span.textContent = words[curWord];
                             span.classList.add(opts.className);
 
                         if (opts.animationDuration !== 0) {
@@ -176,11 +176,11 @@ class WordSwitcher extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $text = self::$text;
-        $css = self::$css;
+        $text = self::escape(self::$text);
+        $css = self::escapeAttribute(self::$css);
 
         self::$html = <<<HTML
             <span id="{$id}" class="{$css}">

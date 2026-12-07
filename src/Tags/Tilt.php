@@ -59,9 +59,9 @@ class Tilt extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
-        $startX = self::$startX ?? 20;
-        $startY = self::$startY ?? -20;
-        $glare = self::$glare ?? 'false';
+        $startX = (float) (self::$startX ?? 20);
+        $startY = (float) (self::$startY ?? -20);
+        $glare = filter_var(self::$glare ?? false, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false';
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', (event) => {
@@ -87,9 +87,10 @@ class Tilt extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
+        // The content is trusted markup (the component slot).
         $content = self::$content;
 
         self::$html = "<div id=\"{$id}\" class=\"tilt-container\">{$content}</div>";

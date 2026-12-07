@@ -165,10 +165,11 @@ class Swap extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
+        // on and off are trusted markup (usually icons).
         $on = self::$on ?? '';
         $off = self::$off ?? '';
         $active = self::$active ?? false;

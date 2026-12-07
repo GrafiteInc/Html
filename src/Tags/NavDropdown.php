@@ -6,7 +6,8 @@ class NavDropdown extends HtmlComponent
 {
     public static function process()
     {
-        $text = self::$text;
+        $text = self::escape(self::$text);
+        // Items are rendered dropdown entries: trusted markup.
         $items = self::implodeItems();
 
         self::$html = <<<html

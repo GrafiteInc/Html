@@ -83,15 +83,16 @@ class GridPattern extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
+        // The content is trusted markup (the component slot).
         $content = self::$content ?? '';
         $variant = self::$variant ?? 'lines';
-        $size = self::$size ?? 40;
-        $color = self::$color ?? 'rgba(0, 0, 0, 0.1)';
-        $strokeWidth = self::$strokeWidth ?? 1;
+        $size = (float) (self::$size ?? 40);
+        $color = self::cssValue(self::$color ?? 'rgba(0, 0, 0, 0.1)');
+        $strokeWidth = (float) (self::$strokeWidth ?? 1);
 
         if ($variant === 'dots') {
             $background = "radial-gradient({$color} {$strokeWidth}px, transparent {$strokeWidth}px)";

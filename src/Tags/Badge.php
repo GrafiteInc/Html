@@ -50,8 +50,9 @@ class Badge extends HtmlComponent
 
     public static function process()
     {
-        $name = self::$name;
-        $status = self::$status;
+        // Poser drops these straight into SVG markup.
+        $name = htmlspecialchars((string) self::$name, ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
+        $status = htmlspecialchars((string) self::$status, ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
         $color = self::$color;
         $theme = self::$theme;
 

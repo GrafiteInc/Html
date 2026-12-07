@@ -57,8 +57,8 @@ class MagneticButton extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
-        $strength = self::$strength ?? 0.3;
-        $radius = self::$radius ?? 0;
+        $strength = (float) (self::$strength ?? 0.3);
+        $radius = (float) (self::$radius ?? 0);
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', function () {
@@ -93,12 +93,13 @@ class MagneticButton extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $css = self::$css ?? '';
-        $url = self::$url;
-        $content = self::$content ?? self::$text ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
+        $url = self::$url ? self::safeUrl(self::$url) : null;
+        // The content is trusted markup (the slot); text is a plain value.
+        $content = self::$content ?? self::escape(self::$text ?? '');
 
         if ($url) {
             self::$html = <<<HTML

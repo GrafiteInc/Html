@@ -184,8 +184,8 @@ class Dock extends HtmlComponent
 
     protected static function renderItem($item)
     {
-        $label = $item['label'] ?? '';
-        $href = $item['href'] ?? null;
+        $label = self::escapeAttribute($item['label'] ?? '');
+        $href = isset($item['href']) ? self::safeUrl($item['href']) : null;
         $icon = $item['icon'] ?? '';
         $active = $item['active'] ?? false;
 
@@ -204,14 +204,14 @@ class Dock extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
         $items = self::$items ?? [];
-        $position = self::$position ?? 'bottom';
-        $size = self::$size ?? 'md';
+        $position = self::escapeAttribute(self::$position ?? 'bottom');
+        $size = self::escapeAttribute(self::$size ?? 'md');
         $fixed = self::$fixed ?? false;
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
 
         $flexDirection = in_array($position, ['left', 'right']) ? 'flex-column' : 'flex-row';
 

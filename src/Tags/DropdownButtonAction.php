@@ -8,10 +8,11 @@ class DropdownButtonAction extends HtmlComponent
 {
     public static function process()
     {
-        $id = static::$attributes['id'] ?? 'html_'.Str::uuid();
-        $css = self::$css;
-        $menuCss = self::$menuCss;
-        $text = self::$text;
+        $id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
+        $css = self::escapeAttribute(self::$css);
+        $menuCss = self::escapeAttribute(self::$menuCss);
+        $text = self::escape(self::$text);
+        // Items are rendered dropdown entries: trusted markup.
         $items = self::implodeItems();
 
         self::$html = <<<html

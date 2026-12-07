@@ -75,7 +75,7 @@ class Lottie extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
-        $trigger = self::$trigger;
+        $trigger = self::jsString(self::$trigger);
         $icon = self::$icon;
         $stroke = (float) (self::$stroke ?? 3);
 
@@ -90,7 +90,7 @@ class Lottie extends HtmlComponent
                 var _loop = false;
                 var _autoplay = false;
 
-                if ('{$trigger}' === 'loop') {
+                if ({$trigger} === 'loop') {
                     _loop = true;
                     _autoplay = true;
                 }
@@ -193,13 +193,13 @@ class Lottie extends HtmlComponent
 
                 animItem.setSpeed(_speed);
 
-                if ('{$trigger}' === 'click') {
+                if ({$trigger} === 'click') {
                     svgContainer.addEventListener('click', (e) => {
                         animItem.play();
                     });
                 }
 
-                if ('{$trigger}' === 'hover') {
+                if ({$trigger} === 'hover') {
                     svgContainer.addEventListener('mouseenter', (e) => {
                         animItem.setDirection(1);
                         animItem.play();
@@ -217,7 +217,7 @@ class Lottie extends HtmlComponent
     public static function styles()
     {
         $id = self::$id;
-        $color = self::$color ?? 'var(--bs-primary)';
+        $color = self::cssValue(self::$color ?? 'var(--bs-primary)');
 
         // Stroke widths are normalized in the animation data (see js()), so only
         // the colors are set here. Lottie gives stroke paths a stroke-linecap and
@@ -235,10 +235,10 @@ class Lottie extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $speed = self::$speed;
+        $speed = self::escapeAttribute(self::$speed);
 
         self::$html = <<<HTML
             <div

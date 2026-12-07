@@ -44,10 +44,10 @@ class Calendar extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
-        $initialView = self::$initialView ?? 'dayGridMonth';
-        $dayOfWeekStart = self::$dayOfWeekStart ?? 0;
+        $initialView = self::jsString(self::$initialView ?? 'dayGridMonth');
+        $dayOfWeekStart = (int) (self::$dayOfWeekStart ?? 0);
         $windowId = Str::random();
-        $items = json_encode(self::$items);
+        $items = json_encode(self::$items, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', function () {
@@ -77,7 +77,7 @@ class Calendar extends HtmlComponent
                     eventSources: {$items},
                     selectable: true,
                     fixedWeekCount: false,
-                    initialView: '{$initialView}',
+                    initialView: {$initialView},
                     views: {
                         multiMonthThreeMonth: {
                             type: 'multiMonth',
@@ -122,8 +122,8 @@ class Calendar extends HtmlComponent
                         let titleEl = info.el.getElementsByClassName('app-fc-event-title')[0];
 
                         if (titleEl) {
-                            // adding HTML
-                            titleEl.innerHTML = `\${titleEl.textContent.split('<br>')[0]}`
+                            // keep the first line; event titles are text, never markup
+                            titleEl.textContent = titleEl.textContent.split('<br>')[0]
                         }
                     },
                     dateClick: function(info) {
@@ -188,7 +188,7 @@ class Calendar extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
 

@@ -51,11 +51,11 @@ class Status extends HtmlComponent
 
     public static function process()
     {
-        $color = self::$color ?? 'green';
-        $thickness = self::$thickness ?? '2';
-        $style = self::$style ?? 'solid';
-        $offset = self::$offset ?? '2';
-        $state = self::$state ?? 'Active';
+        $color = self::escapeAttribute(self::$color ?? 'green');
+        $thickness = self::escapeAttribute(self::$thickness ?? '2');
+        $style = self::escapeAttribute(self::$style ?? 'solid');
+        $offset = self::escapeAttribute(self::$offset ?? '2');
+        $state = self::escape(self::$state ?? 'Active');
 
 
         $contents = <<< HTML

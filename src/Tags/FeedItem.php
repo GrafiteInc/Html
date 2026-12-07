@@ -36,9 +36,10 @@ class FeedItem extends HtmlComponent
 
     public static function process()
     {
+        // The icon and content are trusted markup (the content is the slot).
         $icon = self::$icon ?? '';
-        $date = self::$date ?? '';
-        $iconBackground = self::$iconBackground ?? '';
+        $date = self::escape(self::$date ?? '');
+        $iconBackground = self::cssValue(self::$iconBackground ?? '');
         $content = self::$content ?? '';
 
         self::$html = <<<html

@@ -187,10 +187,18 @@ class Hero extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
-        $effect = strtoupper(self::$effect ?? 'waves');
+        $effect = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', self::$effect ?? 'waves'));
+
+        // Values the tag itself writes as raw JavaScript are swapped in for
+        // a random token after encoding. Option strings cannot guess the
+        // token, so they always stay JSON strings.
+        $token = 'html_raw_'.Str::random(24);
+        $raw = [];
+
+        $raw[] = 'document.querySelector('.self::jsString('#'.$id).')';
 
         $config = [
-            'el' => "__EL__#{$id}__EL__",
+            'el' => $token.'_0',
             'mouseControls' => self::$mouseControls ?? true,
             'touchControls' => self::$touchControls ?? true,
             'gyroControls' => self::$gyroControls ?? false,
@@ -198,12 +206,21 @@ class Hero extends HtmlComponent
             'scaleMobile' => self::$scaleMobile ?? 1.0,
         ];
 
-        if (self::$color !== null) {
-            $config['color'] = '__RAW__'.self::$color.'__RAW__';
-        }
+        foreach (['color' => self::$color, 'backgroundColor' => self::$backgroundColor] as $key => $color) {
+            if ($color === null) {
+                continue;
+            }
 
-        if (self::$backgroundColor !== null) {
-            $config['backgroundColor'] = '__RAW__'.self::$backgroundColor.'__RAW__';
+            $literal = self::colorLiteral($color);
+
+            if ($literal === null) {
+                $config[$key] = (string) $color;
+
+                continue;
+            }
+
+            $raw[] = $literal;
+            $config[$key] = $token.'_'.(count($raw) - 1);
         }
 
         if (self::$speed !== null) {
@@ -216,14 +233,11 @@ class Hero extends HtmlComponent
 
         $config = array_merge($config, self::$options ?? []);
 
-        $jsonConfig = json_encode($config);
+        $jsonConfig = json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
-        // Replace quoted element selector with unquoted document.querySelector
-        $jsonConfig = str_replace('"__EL__', 'document.querySelector("', $jsonConfig);
-        $jsonConfig = str_replace('__EL__"', '")', $jsonConfig);
-
-        // Replace raw values (hex colors etc.)
-        $jsonConfig = preg_replace('/"__RAW__(.+?)__RAW__"/', '$1', $jsonConfig);
+        foreach ($raw as $index => $literal) {
+            $jsonConfig = str_replace('"'.$token.'_'.$index.'"', $literal, $jsonConfig);
+        }
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', (event) => {
@@ -232,11 +246,31 @@ class Hero extends HtmlComponent
         JS;
     }
 
+    /**
+     * A colour as a JavaScript number literal (0xff0000), or null.
+     *
+     * @param  mixed  $color
+     */
+    protected static function colorLiteral($color): ?string
+    {
+        $color = trim((string) $color);
+
+        if (preg_match('/^(0x[0-9a-f]{1,8}|\d{1,10})$/i', $color)) {
+            return $color;
+        }
+
+        if (preg_match('/^#([0-9a-f]{6})$/i', $color, $matches)) {
+            return '0x'.$matches[1];
+        }
+
+        return null;
+    }
+
     public static function styles()
     {
         $id = self::$id;
-        $minHeight = self::$minHeight ?? '400px';
-        $minWidth = self::$minWidth ? "min-width: ".self::$minWidth.";" : '';
+        $minHeight = self::cssValue(self::$minHeight ?? '400px');
+        $minWidth = self::$minWidth ? 'min-width: '.self::cssValue(self::$minWidth).';' : '';
 
         return <<<CSS
             #{$id} {
@@ -256,11 +290,12 @@ class Hero extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
+        // The content is trusted markup (the component slot).
         $content = self::$content ?? '';
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
 
         self::$html = "<div id=\"{$id}\" class=\"hero-vanta {$css}\"><div class=\"hero-content\">{$content}</div></div>";
     }

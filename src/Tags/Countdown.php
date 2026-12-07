@@ -28,13 +28,13 @@ class Countdown extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
-        $time = self::$time->toJson();
+        $time = self::jsString(self::$time->toJson());
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', (event) => {
                 var textWrapper = document.querySelector('#{$id}');
                 // Set the date we're counting down to
-                var countDownDate = new Date("{$time}").getTime();
+                var countDownDate = new Date({$time}).getTime();
 
                 // Update the count down every 1 second
                 var x = setInterval(function() {
@@ -90,7 +90,7 @@ class Countdown extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
 

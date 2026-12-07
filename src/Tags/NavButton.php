@@ -12,7 +12,7 @@ class NavButton extends HtmlComponent
             $class = self::$css;
         }
 
-        $text = self::$text;
+        $text = self::escape(self::$text);
 
         $attributes = self::processAttributes([
             'onclick' => self::$onClick,

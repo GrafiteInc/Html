@@ -33,9 +33,9 @@ class Alert extends HtmlComponent
 
     public static function process()
     {
-        $bg = self::$background ?? 'info';
-        $message = self::$text;
-        $heading = self::$heading;
+        $bg = self::escapeAttribute(self::$background ?? 'info');
+        $message = self::escape(self::$text);
+        $heading = self::escape(self::$heading);
 
         $class = "alert-{$bg}";
         $header = '';

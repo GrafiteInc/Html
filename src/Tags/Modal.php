@@ -56,17 +56,18 @@ class Modal extends HtmlComponent
         $header = '';
         $footerContent = '';
         $close = '';
-        $css = self::$css ?? '';
-        $text = self::$text ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
+        $text = self::escape(self::$text ?? '');
+        // The content and footer are trusted markup (the content is the slot).
         $content = self::$content ?? '';
         $static = (self::$isStatic) ? 'data-backdrop="static" data-bs-backdrop="static"' : '';
-        $id = self::$id ?? 'html_component_modal_'.Str::uuid();
+        $id = self::safeId(self::$id ?? 'html_component_modal_'.Str::uuid());
 
         if (self::usingBootstrap5()) {
             // $class = "bg-{$bg}";
         }
 
-        if ($title = self::$title) {
+        if ($title = self::escape(self::$title)) {
             $header = "<h5 class=\"modal-title\" id=\"{$id}Label\">{$title}</h5>";
         }
 

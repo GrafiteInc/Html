@@ -95,17 +95,18 @@ class GradientBackground extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
-        $css = self::$css ?? '';
+        $css = self::escapeAttribute(self::$css ?? '');
+        // The content is trusted markup (the component slot).
         $content = self::$content ?? '';
         $colors = self::$colors ?? ['#ee7752', '#e73c7e', '#23a6d5', '#23d5ab'];
-        $direction = self::$direction ?? '135deg';
-        $duration = self::$duration ?? '8s';
+        $direction = self::cssValue(self::$direction ?? '135deg');
+        $duration = self::cssValue(self::$duration ?? '8s');
         $animate = self::$animate ? 'html-gradient-animate' : '';
 
-        $colorStops = implode(', ', $colors);
+        $colorStops = implode(', ', array_map(fn ($color) => self::cssValue($color), (array) $colors));
 
         self::$html = <<<HTML
             <div id="{$id}" class="html-gradient-background {$animate} {$css}" style="background-image: linear-gradient({$direction}, {$colorStops}); --html-gradient-duration: {$duration};">

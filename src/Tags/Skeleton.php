@@ -116,14 +116,14 @@ class Skeleton extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? null;
+        self::$id = self::safeId(static::$attributes['id'] ?? null);
 
         $id = self::$id ? ' id="'.self::$id.'"' : '';
-        $width = self::$width ?? '100%';
-        $height = self::$height ?? '1rem';
-        $rounded = self::$rounded ?? 'md';
-        $animation = self::$animation ?? 'glow';
-        $css = self::$css ?? '';
+        $width = self::cssValue(self::$width ?? '100%');
+        $height = self::cssValue(self::$height ?? '1rem');
+        $rounded = self::escapeAttribute(self::$rounded ?? 'md');
+        $animation = self::escapeAttribute(self::$animation ?? 'glow');
+        $css = self::escapeAttribute(self::$css ?? '');
 
         $animationClass = $animation === 'none' ? '' : "html-skeleton-{$animation}";
 

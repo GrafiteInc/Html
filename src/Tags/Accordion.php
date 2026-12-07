@@ -18,7 +18,7 @@ class Accordion extends HtmlComponent
     public static function process()
     {
         $show = self::$show;
-        $id = self::$id ?? Str::random(16);
+        $id = self::safeId(self::$id ?? Str::random(16));
         $items = self::processLinks(self::$items, $id, $show);
 
         self::$html = <<<HTML
@@ -34,13 +34,15 @@ HTML;
         $steps = '';
 
         foreach ($items as $key => $originalValue) {
-            $key = Str::of($key)->title();
+            $key = self::escape((string) Str::of($key)->title());
+
+            // A string value is the item body: trusted markup, like a slot.
             $value = $originalValue;
 
             if (is_array($originalValue)) {
                 $value = '<ul>';
                 $value .= collect($originalValue)->map(function ($string) {
-                    return '<li>'.Str::of($string)->title().'</li>';
+                    return '<li>'.self::escape((string) Str::of($string)->title()).'</li>';
                 })->implode(' ');
                 $value .= '</ul>';
             }

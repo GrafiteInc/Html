@@ -42,10 +42,11 @@ class Admonition extends HtmlComponent
 
     public static function process()
     {
+        // The body is trusted markup (the component slot).
         $body = self::$body;
-        $title = self::$title;
-        $color = self::$color;
-        $icon = self::$icon;
+        $title = self::escape(self::$title);
+        $color = self::escapeAttribute(self::$color);
+        $icon = self::escapeAttribute(self::$icon);
 
         $bodyHtml = ($body) ? $body : '';
         $iconHtml = ($icon) ? "<i class=\"fa fa-$icon\"></i>" : '';

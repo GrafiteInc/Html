@@ -42,9 +42,9 @@ class Divider extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
         $id = self::$id;
-        $text = self::$text ?? '';
+        $text = self::escapeAttribute(self::$text ?? '');
 
         self::$html = <<<HTML
             <hr id="{$id}" class="html-hr-text" data-content="{$text}">

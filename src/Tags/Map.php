@@ -31,24 +31,25 @@ class Map extends HtmlComponent
     {
         foreach ($array as $bubble) {
             $var = 'bubbles_'.Str::random();
-            $x = $bubble['x'];
-            $y = $bubble['y'];
-            $color = $bubble['color'] ?? 'var(--bs-primary)';
-            $fill = $bubble['fill'] ?? 'var(--bs-primary)';
-            $opacity = $bubble['opacity'] ?? 1.0;
-            $radius = $bubble['radius'] ?? 10;
+            $x = (float) $bubble['x'];
+            $y = (float) $bubble['y'];
+            $color = self::jsString($bubble['color'] ?? 'var(--bs-primary)');
+            $fill = self::jsString($bubble['fill'] ?? 'var(--bs-primary)');
+            $opacity = (float) ($bubble['opacity'] ?? 1.0);
+            $radius = (float) ($bubble['radius'] ?? 10);
             $tooltip = $bubble['tooltip'] ?? null;
+            // click is trusted JavaScript from the developer.
             $click = $bubble['click'] ?? null;
 
             self::$bubbles .= "var {$var} = L.circle([{$x}, {$y}], {
-                color: '{$color}',
-                    fillColor: '{$fill}',
+                color: {$color},
+                    fillColor: {$fill},
                     fillOpacity: {$opacity},
                     radius: {$radius}
                 }).addTo(map); ";
 
             if (! is_null($tooltip)) {
-                self::$bubbles .= " {$var}.bindPopup(\"{$tooltip}\").openPopup();";
+                self::$bubbles .= " {$var}.bindPopup(".self::popup($tooltip).').openPopup();';
             }
 
             if (! is_null($click)) {
@@ -57,6 +58,17 @@ class Map extends HtmlComponent
         }
 
         return new static;
+    }
+
+    /**
+     * Leaflet renders popup content as HTML: escape a plain value (an
+     * Htmlable stays markup), then encode it as a JavaScript string.
+     *
+     * @param  mixed  $tooltip
+     */
+    protected static function popup($tooltip): string
+    {
+        return self::jsString(self::escape($tooltip));
     }
 
     public static function zoom($value)
@@ -91,10 +103,13 @@ class Map extends HtmlComponent
     {
         $var = 'marker_'.Str::random();
 
+        $x = (float) $x;
+        $y = (float) $y;
+
         self::$marker = "var {$var} = L.marker([{$x}, {$y}]).addTo(map);";
 
         if (! is_null($tooltip)) {
-            self::$marker .= " {$var}.bindPopup(\"{$tooltip}\").openPopup();";
+            self::$marker .= " {$var}.bindPopup(".self::popup($tooltip).').openPopup();';
         }
 
         if (! is_null($click)) {
@@ -122,17 +137,17 @@ class Map extends HtmlComponent
     {
         $id = self::$id;
         $marker = self::$marker;
-        $center = json_encode(self::$center);
-        $skin = self::$skin;
-        $zoom = self::$zoom ?? 3;
-        $maxZoom = self::$maxZoom ?? 16;
-        $minZoom = self::$minZoom ?? 16;
+        $center = json_encode(array_map('floatval', (array) self::$center));
+        $skin = self::jsString(self::$skin);
+        $zoom = (int) (self::$zoom ?? 3);
+        $maxZoom = (int) (self::$maxZoom ?? 16);
+        $minZoom = (int) (self::$minZoom ?? 16);
         $bubbles = self::$bubbles;
 
         return <<<JS
            document.addEventListener('DOMContentLoaded', (event) => {
                 var map = L.map('{$id}').setView({$center}, $zoom);
-                L.tileLayer('{$skin}', {
+                L.tileLayer({$skin}, {
                     maxZoom: $maxZoom,
                     minZoom: $minZoom,
                     attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -155,7 +170,7 @@ class Map extends HtmlComponent
 
     public static function process()
     {
-        self::$id = static::$attributes['id'] ?? 'html_'.Str::uuid();
+        self::$id = self::safeId(static::$attributes['id'] ?? 'html_'.Str::uuid());
 
         $id = self::$id;
 

@@ -33,16 +33,16 @@ class Avatar extends HtmlComponent
 
     public static function process()
     {
-        $image = self::$image;
-        $size = self::$size;
-        $css = self::$css;
+        $image = self::cssUrl(self::$image);
+        $size = self::escapeAttribute(self::$size);
+        $css = self::escapeAttribute(self::$css);
 
         if ($size) {
             $size = '-'.$size;
         }
 
         self::$html = <<<html
-        <div class="html-component-avatar$size $css" style="background-image: url($image);"></div>
+        <div class="html-component-avatar$size $css" style="background-image: $image;"></div>
 html;
     }
 
