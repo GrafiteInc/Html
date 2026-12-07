@@ -106,6 +106,33 @@ class HtmlAssets
     }
 
     /**
+     * Add JS code once, under a key, no matter how often it is requested.
+     *
+     * Use it for code every instance of a component shares, such as a
+     * runtime or a data definition. A callable is only invoked the first
+     * time, so expensive work (reading a file) is skipped for repeats.
+     * The keys live as long as the assets do, so reset() clears them too.
+     *
+     * @param  string|callable  $js
+     * @return self
+     */
+    public function addJsOnce(string $key, $js)
+    {
+        if (array_key_exists($key, $this->js)) {
+            return $this;
+        }
+
+        // A string is always code, even one that names a PHP function.
+        $js = ! is_string($js) && is_callable($js) ? $js() : $js;
+
+        if (! is_null($js)) {
+            $this->js[$key] = $js;
+        }
+
+        return $this;
+    }
+
+    /**
      * Clear all collected assets.
      *
      * Call this only once every asset has been emitted, for example

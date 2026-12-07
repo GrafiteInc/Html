@@ -2,7 +2,9 @@
 
 namespace Grafite\Html\Tags;
 
+use Grafite\Html\HtmlAssets;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class Lottie extends HtmlComponent
 {
@@ -75,35 +77,99 @@ class Lottie extends HtmlComponent
     public static function js()
     {
         $id = self::$id;
+        $icon = (string) self::$icon;
+        $path = self::iconPath($icon);
         $trigger = self::jsString(self::$trigger);
-        $icon = self::$icon;
         $stroke = (float) (self::$stroke ?? 3);
 
-        try {
-            $img = file_get_contents('../vendor/grafite/html/images/'.$icon.'.json');
-        } catch (\Throwable $th) {
-            throw new \Exception('Icon not found');
-        }
+        // The runtime and each icon's data are shared by every instance on
+        // the page, so they are emitted once and the file is read once.
+        app(HtmlAssets::class)
+            ->addJsOnce('grafite-lottie-runtime', self::runtime())
+            ->addJsOnce('grafite-lottie-icon:'.$icon, fn () => self::iconDefinition($icon, $path));
+
+        $name = self::jsString($icon);
 
         return <<<JS
             document.addEventListener('DOMContentLoaded', function () {
+                window.GrafiteLottie.mount('{$id}', {$name}, {$trigger}, {$stroke});
+            });
+        JS;
+    }
+
+    /**
+     * Resolve a bundled icon's JSON file.
+     *
+     * Icons ship in the package's images/ folder, so the path is resolved
+     * from this file rather than the process working directory. Only plain
+     * icon names are accepted, never a path.
+     *
+     * @throws InvalidArgumentException
+     */
+    protected static function iconPath(string $icon): string
+    {
+        $path = __DIR__.'/../../images/'.$icon.'.json';
+
+        if (preg_match('/^[a-z0-9-]+$/', $icon) !== 1 || ! is_file($path)) {
+            throw new InvalidArgumentException('Icon not found');
+        }
+
+        return $path;
+    }
+
+    /**
+     * The JS that registers one icon's animation data.
+     */
+    protected static function iconDefinition(string $icon, string $path): string
+    {
+        $json = file_get_contents($path);
+
+        if ($json === false) {
+            throw new InvalidArgumentException('Icon not found');
+        }
+
+        // In valid JSON a "<" can only sit inside a string, where <
+        // means the same thing, so the data can never close the script.
+        $json = str_replace('<', '<', trim($json));
+        $name = self::jsString($icon);
+
+        return "(window.GrafiteLottie = window.GrafiteLottie || { icons: {} }).icons[{$name}] = {$json};";
+    }
+
+    /**
+     * The JS that mounts an icon in a container, shared by every instance.
+     */
+    protected static function runtime(): string
+    {
+        return <<<'JS'
+            window.GrafiteLottie = window.GrafiteLottie || { icons: {} };
+
+            window.GrafiteLottie.mount = function (id, name, trigger, strokePx) {
+                var svgContainer = document.getElementById(id);
+                var source = window.GrafiteLottie.icons[name];
+
+                if (! svgContainer || ! source) {
+                    return;
+                }
+
                 var _loop = false;
                 var _autoplay = false;
 
-                if ({$trigger} === 'loop') {
+                if (trigger === 'loop') {
                     _loop = true;
                     _autoplay = true;
                 }
 
-
-                var svgContainer = document.getElementById('{$id}');
                 var _speed = parseFloat(svgContainer.getAttribute('data-speed'));
 
                 if (isNaN(_speed)) {
                     _speed = 1;
                 }
 
-                var animationData = {$img};
+                // Stroke scaling edits the data, so every instance gets a copy.
+                var animationData = typeof structuredClone === 'function'
+                    ? structuredClone(source)
+                    : JSON.parse(JSON.stringify(source));
 
                 /*
                  * Scale stroke widths so every icon's main lines render at the same
@@ -181,7 +247,7 @@ class Lottie extends HtmlComponent
                     };
 
                     visit(data);
-                })(animationData, {$stroke}, svgContainer);
+                })(animationData, strokePx, svgContainer);
 
                 var animItem = bodymovin.loadAnimation({
                     wrapper: svgContainer,
@@ -193,24 +259,26 @@ class Lottie extends HtmlComponent
 
                 animItem.setSpeed(_speed);
 
-                if ({$trigger} === 'click') {
-                    svgContainer.addEventListener('click', (e) => {
+                if (trigger === 'click') {
+                    svgContainer.addEventListener('click', function () {
                         animItem.play();
                     });
                 }
 
-                if ({$trigger} === 'hover') {
-                    svgContainer.addEventListener('mouseenter', (e) => {
+                if (trigger === 'hover') {
+                    svgContainer.addEventListener('mouseenter', function () {
                         animItem.setDirection(1);
                         animItem.play();
                     });
 
-                    svgContainer.addEventListener('mouseleave', (e) => {
+                    svgContainer.addEventListener('mouseleave', function () {
                         animItem.setDirection(-1);
                         animItem.play();
                     });
                 }
-            });
+
+                return animItem;
+            };
         JS;
     }
 

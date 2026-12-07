@@ -727,31 +727,11 @@ function getComponentDefinitions(): array
         },
 
         'lottie' => function () {
-            // Lottie::js() reads icons from ../vendor/grafite/html/images relative to
-            // the working directory (an app's public/ folder), so render it from a sandbox.
-            $sandbox = sys_get_temp_dir().'/grafite-html-visual-lottie';
-
-            if (! is_dir($sandbox.'/public')) {
-                mkdir($sandbox.'/public', 0777, true);
-                mkdir($sandbox.'/vendor/grafite/html', 0777, true);
-            }
-
-            if (! file_exists($sandbox.'/vendor/grafite/html/images')) {
-                symlink(realpath(__DIR__.'/../../images'), $sandbox.'/vendor/grafite/html/images');
-            }
-
-            $cwd = getcwd();
-            chdir($sandbox.'/public');
-
-            try {
-                $html = \Grafite\Html\Tags\Lottie::make()
-                    ->id('visual-lottie')
-                    ->icon('bell')
-                    ->trigger('click')
-                    ->render();
-            } finally {
-                chdir($cwd);
-            }
+            $html = \Grafite\Html\Tags\Lottie::make()
+                ->id('visual-lottie')
+                ->icon('bell')
+                ->trigger('click')
+                ->render();
 
             return '<div style="width: 120px; height: 120px;">'.$html.'</div>';
         },

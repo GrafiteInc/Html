@@ -151,4 +151,42 @@ class HtmlAssetsTest extends ComponentTestCase
         $this->assertSame([], $assets->js);
         $this->assertStringNotContainsString('example.com', $assets->render());
     }
+
+    public function test_add_js_once_keeps_the_first_code_for_a_key()
+    {
+        $calls = 0;
+        $build = function () use (&$calls) {
+            $calls++;
+
+            return 'var shared = 1;';
+        };
+
+        $output = app(HtmlAssets::class)
+            ->addJsOnce('shared', $build)
+            ->addJsOnce('shared', $build)
+            ->addJsOnce('shared', 'var other = 2;')
+            ->addJs('var instance = 3;')
+            ->render('scripts');
+
+        $this->assertSame(1, $calls);
+        $this->assertSame(1, substr_count($output, 'var shared = 1;'));
+        $this->assertStringNotContainsString('var other = 2;', $output);
+        $this->assertStringContainsString('var instance = 3;', $output);
+    }
+
+    public function test_add_js_once_treats_a_string_as_code_not_a_callable()
+    {
+        $output = app(HtmlAssets::class)->addJsOnce('fn', 'phpinfo')->render('scripts');
+
+        $this->assertStringContainsString('{ phpinfo };', $output);
+    }
+
+    public function test_add_js_once_keys_are_cleared_by_reset()
+    {
+        $assets = app(HtmlAssets::class)->addJsOnce('shared', 'var shared = 1;');
+
+        $assets->reset()->addJsOnce('shared', 'var shared = 1;');
+
+        $this->assertSame(['shared' => 'var shared = 1;'], $assets->js);
+    }
 }
