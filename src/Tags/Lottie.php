@@ -110,7 +110,8 @@ class Lottie extends HtmlComponent
     {
         $path = __DIR__.'/../../images/'.$icon.'.json';
 
-        if (preg_match('/^[a-z0-9-]+$/', $icon) !== 1 || ! is_file($path)) {
+        // \A and \z, unlike ^ and $, do not let a trailing newline through.
+        if (preg_match('/\A[a-z0-9-]+\z/', $icon) !== 1 || ! is_file($path)) {
             throw new InvalidArgumentException('Icon not found');
         }
 
@@ -128,9 +129,14 @@ class Lottie extends HtmlComponent
             throw new InvalidArgumentException('Icon not found');
         }
 
-        // In valid JSON a "<" can only sit inside a string, where <
-        // means the same thing, so the data can never close the script.
-        $json = str_replace('<', '<', trim($json));
+        // Decode and re-encode rather than embedding the file's bytes: this
+        // rejects anything that is not JSON, and the hex flags turn every
+        // "<", ">" and "&" into a \u escape so the data can never close the
+        // script. Objects (not arrays) keep empty "{}" from becoming "[]".
+        $json = json_encode(
+            json_decode($json, false, 512, JSON_THROW_ON_ERROR),
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR
+        );
         $name = self::jsString($icon);
 
         return "(window.GrafiteLottie = window.GrafiteLottie || { icons: {} }).icons[{$name}] = {$json};";

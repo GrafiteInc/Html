@@ -5,6 +5,9 @@ namespace Tests\Unit;
 use Grafite\Html\HtmlAssets;
 use Grafite\Html\Tags\Lottie;
 use InvalidArgumentException;
+use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
 use Tests\TestCase;
 
 class LottieTest extends TestCase
@@ -132,11 +135,68 @@ class LottieTest extends TestCase
         Lottie::make()->icon('not-an-icon')->render();
     }
 
-    public function test_an_icon_name_cannot_be_a_path()
+    public static function invalidIconNames(): array
+    {
+        return [
+            'parent directory json' => ['../composer'],
+            'deep traversal' => ['../../../../../../etc/passwd'],
+            'backslash traversal' => ['..\\composer'],
+            'absolute path' => ['/etc/passwd'],
+            'nested path' => ['sub/bell'],
+            'null byte' => ["bell\0"],
+            'trailing newline' => ["bell\n"],
+            'extension included' => ['bell.json'],
+            'uppercase' => ['BELL'],
+            'leading space' => [' bell'],
+            'empty' => [''],
+        ];
+    }
+
+    #[DataProvider('invalidIconNames')]
+    public function test_an_icon_name_cannot_be_a_path_or_unknown_name($icon)
     {
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Icon not found');
 
-        Lottie::make()->icon('../composer')->render();
+        Lottie::make()->icon($icon)->render();
+    }
+
+    public function test_icon_data_is_the_bundled_json()
+    {
+        Lottie::make()->icon('bell')->attributes(['id' => 'icon'])->render();
+
+        $definition = app(HtmlAssets::class)->js['grafite-lottie-icon:bell'];
+        $embedded = substr($definition, strpos($definition, '] = ') + 4, -1);
+
+        $this->assertEquals(
+            json_decode(file_get_contents(__DIR__.'/../../images/bell.json')),
+            json_decode($embedded)
+        );
+    }
+
+    public function test_icon_data_escapes_markup_and_rejects_non_json()
+    {
+        $definition = new ReflectionMethod(Lottie::class, 'iconDefinition');
+        $file = tempnam(sys_get_temp_dir(), 'lottie');
+
+        try {
+            file_put_contents($file, '{"nm":"</script><script>alert(1)</script>","a":{},"b":"&"}');
+
+            $js = $definition->invoke(null, 'test', $file);
+
+            $this->assertStringNotContainsString('<', $js);
+            $this->assertStringNotContainsString('>', $js);
+            $this->assertStringNotContainsString('&', $js);
+            $this->assertStringContainsString('"a":{}', $js);
+
+            file_put_contents($file, 'alert(document.cookie)');
+
+            $this->expectException(JsonException::class);
+
+            $definition->invoke(null, 'test', $file);
+        } finally {
+            unlink($file);
+        }
     }
 
     public function test_a_missing_icon_throws()
